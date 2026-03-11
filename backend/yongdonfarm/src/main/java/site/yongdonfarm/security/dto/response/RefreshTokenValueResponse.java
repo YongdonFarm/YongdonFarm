@@ -1,4 +1,4 @@
-package site.yongdonfarm.security.dto;
+package site.yongdonfarm.security.dto.response;
 
 import lombok.Builder;
 import site.yongdonfarm.user.entity.Role;
