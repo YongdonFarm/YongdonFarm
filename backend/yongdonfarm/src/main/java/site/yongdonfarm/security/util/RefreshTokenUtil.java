@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-import site.yongdonfarm.security.dto.RefreshTokenValueResponse;
+import site.yongdonfarm.security.dto.response.RefreshTokenValueResponse;
 import site.yongdonfarm.user.entity.Role;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

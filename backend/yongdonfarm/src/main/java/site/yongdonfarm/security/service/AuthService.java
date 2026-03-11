@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.common.util.HashUtil;
-import site.yongdonfarm.security.dto.RefreshTokenValueResponse;
+import site.yongdonfarm.security.dto.response.RefreshTokenValueResponse;
 import site.yongdonfarm.security.jwt.TokenProvider;
 import site.yongdonfarm.security.util.CookieUtil;
 import site.yongdonfarm.security.util.RefreshTokenUtil;
