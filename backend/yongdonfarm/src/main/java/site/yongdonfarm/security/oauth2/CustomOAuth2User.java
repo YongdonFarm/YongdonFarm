@@ -11,11 +11,17 @@ import java.util.Map;
 @Getter
 public class CustomOAuth2User implements OAuth2User {
     private final String socialId;
+    private final String email;
+    private final String profileImageUrl;
     private final Map<String, Object> attributes;
 
     public CustomOAuth2User(Map<String, Object> attributes) {
         this.attributes = attributes;
         this.socialId = String.valueOf(attributes.get("id"));
+        Map<String, Object> account = (Map<String, Object>) attributes.get("kakao_account");
+        this.email = (String) account.get("email");
+        Map<String, Object> profile = (Map<String, Object>) account.get("profile");
+        this.profileImageUrl = (String) profile.get("profile_image_url");
     }
 
     @Override
