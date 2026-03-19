@@ -4,21 +4,16 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
-public record GmsResponse(
-        String id,
-        @JsonProperty("object")
-        String responseType,
-        Long created,
-        String model,
+public record GmsStreamChunk(
         List<Choice> choices
 ) {
     public record Choice(
             Integer index,
-            Message message,
+            Delta delta,
             @JsonProperty("finish_reason")
             String finishReason
     ){}
-    public record Message(
+    public record Delta(
             String role,
             String content
     ){}
