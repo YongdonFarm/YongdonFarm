@@ -63,6 +63,7 @@ public class AuthService {
         String newRefreshToken = UUID.randomUUID().toString();
         refreshTokenUtil.save(
                 value.userId(),
+                value.userKey(),
                 value.role(),
                 HashUtil.sha256(newRefreshToken)
         );
@@ -70,7 +71,7 @@ public class AuthService {
     }
 
     private void issueAccessToken(RefreshTokenValueResponse value, HttpServletResponse response) {
-        String newAccessToken = tokenProvider.generateAccessToken(value.userId(), value.role());
+        String newAccessToken = tokenProvider.generateAccessToken(value.userId(), value.userKey(), value.role());
         cookieUtil.addAccessTokenCookie(response, newAccessToken);
     }
 

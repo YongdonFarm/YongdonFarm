@@ -43,7 +43,7 @@ public class CustomLoginSuccessHandler implements AuthenticationSuccessHandler {
 
         User user = userService.findOrCreateBySocialId(socialId, email, profileImageUrl);
 
-        String accessToken = tokenProvider.generateAccessToken(user.getId(), user.getRole());
+        String accessToken = tokenProvider.generateAccessToken(user.getId(), user.getUserKey(), user.getRole());
         String refreshToken = refreshTokenService.issue(user);
 
         cookieUtil.addRefreshTokenCookie(response, refreshToken);

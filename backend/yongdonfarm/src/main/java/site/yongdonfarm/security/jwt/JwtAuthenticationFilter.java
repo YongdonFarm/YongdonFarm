@@ -10,6 +10,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.security.util.CookieUtil;
 import site.yongdonfarm.user.entity.Role;
 
@@ -28,10 +29,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (token != null && tokenProvider.validateAccessToken(token)) {
             Long userId = tokenProvider.getUserIdFromToken(token);
+            String userKey = tokenProvider.getUserKeyFromToken(token);
             Role role = tokenProvider.getRoleFromToken(token);
 
+            AuthenticatedUser authenticatedUser = new AuthenticatedUser(userId, userKey, role);
+
             UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userId, null, List.of(new SimpleGrantedAuthority(role.name())));
+                    new UsernamePasswordAuthenticationToken(authenticatedUser, null, List.of(new SimpleGrantedAuthority(role.name())));
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
         filterChain.doFilter(request, response);

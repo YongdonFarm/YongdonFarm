@@ -21,6 +21,9 @@ public class User extends BaseEntity {
     @Column(name = "user_id")
     private Long id;
 
+    @Column(name = "user_key", unique = true)
+    private String userKey;
+
     @Column(name = "social_id", unique = true, nullable = false)
     private String socialId;
 
@@ -63,5 +66,13 @@ public class User extends BaseEntity {
     public void syncKakaoProfile(String email, String profileImageUrl) {
         this.email = email;
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public void assignUserKey(String userKey) {
+        this.userKey = userKey;
+    }
+
+    public void updateRole(Role role) {
+        this.role = role;
     }
 }
