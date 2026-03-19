@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import site.yongdonfarm.common.exception.ExternalApiException;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.common.response.ResponseBody;
 
@@ -47,6 +48,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ResponseBody.error(
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
                         "서버 내부 오류"
+                ));
+    }
+
+    @ExceptionHandler(ExternalApiException.class)
+    public ResponseEntity<ResponseBody<Void>> handleExternalApiException(ExternalApiException e) {
+        return ResponseEntity.badRequest()
+                .body(ResponseBody.error(
+                        400,
+                        e.getMessage()
                 ));
     }
 
