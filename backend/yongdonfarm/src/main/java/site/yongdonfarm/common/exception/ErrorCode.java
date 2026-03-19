@@ -15,6 +15,8 @@ public enum ErrorCode {
     ACCESS_DENIED(FORBIDDEN, 1003, "접근 권한이 없습니다."),
     ACCESS_TOKEN_INVALID(UNAUTHORIZED, 1004, "유효하지 않은 AccessToken 입니다."),
 
+    GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
+
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
 
