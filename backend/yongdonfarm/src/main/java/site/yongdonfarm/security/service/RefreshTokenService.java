@@ -19,6 +19,7 @@ public class RefreshTokenService {
 
         refreshTokenUtil.save(
                 user.getId(),
+                user.getUserKey(),
                 user.getRole(),
                 refreshToken
         );

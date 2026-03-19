@@ -4,5 +4,9 @@ import lombok.Builder;
 import site.yongdonfarm.user.entity.Role;
 
 @Builder
-public record RefreshTokenValueResponse(Long userId, Role role) {
+public record RefreshTokenValueResponse(
+        Long userId,
+        String userKey,
+        Role role
+) {
 }
