@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.security.service.AuthService;
 
 @RestController
@@ -15,7 +16,7 @@ import site.yongdonfarm.security.service.AuthService;
 @RequestMapping("/users")
 public class AuthController {
     private final AuthService authService;
-    
+
     @PostMapping("/reissue")
     public ResponseBody<Void> reissue(HttpServletRequest request, HttpServletResponse response) {
         authService.reissue(request, response);
@@ -23,8 +24,11 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseBody<Void> logout(@AuthenticationPrincipal Long userId, HttpServletRequest request, HttpServletResponse response) {
-        authService.logout(userId, request, response);
+    public ResponseBody<Void> logout(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        authService.logout(user.userId(), request, response);
         return ResponseBody.success(null);
     }
 }

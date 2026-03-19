@@ -31,13 +31,14 @@ public class TokenProvider {
         this.secretKey = Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateAccessToken(Long userId, Role role) {
+    public String generateAccessToken(Long userId, String userKey, Role role) {
         Date issuedDate = new Date();
         Date expiryDate = new Date(issuedDate.getTime() + accessTokenTtl.toMillis());
 
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("role", role.name())
+                .claim("userKey", userKey)
                 .issuedAt(issuedDate)
                 .expiration(expiryDate)
                 .signWith(secretKey, Jwts.SIG.HS256)
@@ -66,6 +67,11 @@ public class TokenProvider {
     public Long getUserIdFromToken(String token) {
         Claims claims = parseToken(token);
         return Long.parseLong(claims.getSubject());
+    }
+
+    public String getUserKeyFromToken(String token) {
+        Claims claims = parseToken(token);
+        return claims.get("userKey", String.class);
     }
 
     public Claims parseToken(String token) {

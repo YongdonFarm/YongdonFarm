@@ -26,10 +26,11 @@ public class RefreshTokenUtil {
         return REFRESH_TOKEN_PREFIX + tokenHash;
     }
 
-    public void save(Long userId, Role role, String tokenHash) {
+    public void save(Long userId, String userKey, Role role, String tokenHash) {
         String key = buildKey(tokenHash);
         String json = writeJson(RefreshTokenValueResponse.builder()
                 .userId(userId)
+                .userKey(userKey)
                 .role(role)
                 .build());
         redis.opsForValue().set(key, json, refreshTokenTtl);
