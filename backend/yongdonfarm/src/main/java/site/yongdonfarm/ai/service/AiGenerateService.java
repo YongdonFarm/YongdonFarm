@@ -16,6 +16,7 @@ import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 
 
+import java.time.Duration;
 import java.util.List;
 
 @Service
@@ -24,6 +25,8 @@ public class AiGenerateService {
     private final TransactionClient transactionClient;
     private final GmsClient gmsClient;
     private final ObjectMapper objectMapper;
+
+    private final StringRedisTemplate stringRedisTemplate;
 
     @Value("${gms.model}")
     private String model;
@@ -46,16 +49,36 @@ public class AiGenerateService {
                 true
         );
 
+        StringBuilder fullMessage = new StringBuilder();
+
         return gmsClient.requestCoachMessageStream(request)
                 .filter(line -> line != null && !line.isBlank() && !"[DONE]".equals(line))
                 .map(this::toChunk)
-                .<GmsStreamResponse>handle((chunk, sink) -> {
+                .mapNotNull(chunk -> {
                     String content = extractDelta(chunk);
-                    if (content != null) {
-                        sink.next(GmsStreamResponse.delta(content));
+                    if (content == null) {
+                        return null;
                     }
+
+                    fullMessage.append(content);
+                    return GmsStreamResponse.delta(content);
                 })
-                .concatWithValues(GmsStreamResponse.done());
+                .concatWith(Flux.defer(() -> {
+                    String finalMessage = fullMessage.toString();
+
+                    saveCoachMessage(finalMessage);
+
+                    return Flux.just(GmsStreamResponse.done());
+                }));
+    }
+
+    private void saveCoachMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return;
+        }
+
+        String key = "coach:message";
+        stringRedisTemplate.opsForValue().set(key, message, Duration.ofDays(1));
     }
 
     private String buildTransactionText(List<MockTransaction> transactions){
