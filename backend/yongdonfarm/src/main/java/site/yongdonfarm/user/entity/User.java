@@ -67,4 +67,12 @@ public class User extends BaseEntity {
         this.email = email;
         this.profileImageUrl = profileImageUrl;
     }
+
+    public void assignUserKey(String userKey) {
+        this.userKey = userKey;
+    }
+
+    public void updateRole(Role role) {
+        this.role = role;
+    }
 }
