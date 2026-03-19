@@ -1,0 +1,68 @@
+package site.yongdonfarm.external.ssafy.constant;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum SsafyApiSpec {
+
+    // Member
+    CREATE_MEMBER(
+            "member",
+            "/member"
+    ),
+    SEARCH_MEMBER(
+            "memberSearch",
+            "/member/search"
+    ),
+
+    // Demand Deposit
+    CREATE_DEMAND_DEPOSIT(
+            "createDemandDeposit",
+            "/edu/demandDeposit/createDemandDeposit"
+    ),
+    CREATE_DEMAND_DEPOSIT_ACCOUNT(
+            "createDemandDepositAccount",
+            "/edu/demandDeposit/createDemandDepositAccount"
+    ),
+    INQUIRE_DEMAND_DEPOSIT_ACCOUNT_LIST(
+            "inquireDemandDepositAccountList",
+            "/edu/demandDeposit/inquireDemandDepositAccountList"
+    ),
+    INQUIRE_DEMAND_DEPOSIT_ACCOUNT(
+            "inquireDemandDepositAccount",
+            "/edu/demandDeposit/inquireDemandDepositAccount"
+    ),
+    INQUIRE_DEMAND_DEPOSIT_ACCOUNT_HOLDER_NAME(
+            "inquireDemandDepositAccountHolderName",
+            "/edu/demandDeposit/inquireDemandDepositAccountHolderName"
+    ),
+    INQUIRE_DEMAND_DEPOSIT_ACCOUNT_BALANCE(
+            "inquireDemandDepositAccountBalance",
+            "/edu/demandDeposit/inquireDemandDepositAccountBalance"
+    ),
+    UPDATE_DEMAND_DEPOSIT_ACCOUNT_WITHDRAWAL(
+            "updateDemandDepositAccountWithdrawal",
+            "/edu/demandDeposit/updateDemandDepositAccountWithdrawal"
+    ),
+    UPDATE_DEMAND_DEPOSIT_ACCOUNT_DEPOSIT(
+            "updateDemandDepositAccountDeposit",
+            "/edu/demandDeposit/updateDemandDepositAccountDeposit"
+    ),
+    UPDATE_DEMAND_DEPOSIT_ACCOUNT_TRANSFER(
+            "updateDemandDepositAccountTransfer",
+            "/edu/demandDeposit/updateDemandDepositAccountTransfer"
+    ),
+    INQUIRE_TRANSACTION_HISTORY_LIST(
+            "inquireTransactionHistoryList",
+            "/edu/demandDeposit/inquireTransactionHistoryList"
+    ),
+    INQUIRE_TRANSACTION_HISTORY(
+            "inquireTransactionHistory",
+            "/edu/demandDeposit/inquireTransactionHistory"
+    );
+
+    private final String apiName;
+    private final String path;
+}
