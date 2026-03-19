@@ -21,6 +21,9 @@ public class User extends BaseEntity {
     @Column(name = "user_id")
     private Long id;
 
+    @Column(name = "user_key", unique = true)
+    private String userKey;
+
     @Column(name = "social_id", unique = true, nullable = false)
     private String socialId;
 
