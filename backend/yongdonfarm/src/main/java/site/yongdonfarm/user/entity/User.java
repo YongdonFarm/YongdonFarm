@@ -75,4 +75,7 @@ public class User extends BaseEntity {
     public void updateRole(Role role) {
         this.role = role;
     }
+
+    public void updatePin(String pin){ this.pin = pin;}
+
 }

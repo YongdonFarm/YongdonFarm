@@ -106,4 +106,25 @@ public class UserService {
 
         childRepository.save(Child.create(user));
     }
+
+    @Transactional
+    public void setPinNumber(Long userId, String pin){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+        user.updatePin(pin);
+    }
+
+    @Transactional
+    public void checkPinNumber(Long userId, String pin){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+        String targetpin = user.getPin();
+
+        if(targetpin == null){
+            throw new GlobalException(ErrorCode.PIN_NOT_SET);
+        }
+        if(!targetpin.equals(pin)){
+            throw new GlobalException(ErrorCode.PIN_INVALID_PIN);
+        }
+    }
 }
