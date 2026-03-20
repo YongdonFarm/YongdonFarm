@@ -5,6 +5,7 @@ pipeline {
         GIT_URL = 'https://lab.ssafy.com/s14-fintech-finance-sub1/S14P21A106.git'
         GIT_CREDENTIALS_ID = 'gitlab-credentials'
         BRANCH_NAME = 'backend-dev'
+        PROJECT_DIR = 'backend/yongdonfarm'
 
         IMAGE_NAME = 'yongdonfarm-backend'
         IMAGE_TAG = 'dev'
