@@ -13,6 +13,7 @@ import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.security.service.AuthService;
 import site.yongdonfarm.user.dto.request.ConnectParentByEmailRequest;
+import site.yongdonfarm.user.dto.request.PinNumberRequest;
 import site.yongdonfarm.user.dto.request.UpdateUserRoleRequest;
 import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.service.UserService;
@@ -51,6 +52,25 @@ public class UserController {
             @RequestBody @Valid ConnectParentByEmailRequest request
     ) {
         userService.connectParentByEmail(user.userId(), request.email());
+        return ResponseBody.success(null);
+    }
+
+    @PostMapping("/pin")
+    public ResponseBody<Void> setPinNumber(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestBody @Valid PinNumberRequest request
+    ){
+        System.out.println(user);
+        userService.setPinNumber(user.userId(), request.pin());
+        return ResponseBody.success(null);
+    }
+
+    @PostMapping("/pin/check")
+    public ResponseBody<Void> checkPinNumber(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestBody @Valid PinNumberRequest request
+    ){
+        userService.checkPinNumber(user.userId(), request.pin());
         return ResponseBody.success(null);
     }
 }

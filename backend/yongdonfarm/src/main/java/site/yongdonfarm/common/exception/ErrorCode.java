@@ -22,6 +22,8 @@ public enum ErrorCode {
     INVALID_CHILD_USER(BAD_REQUEST, 1010, "자녀만 부모를 연결할 수 있습니다."),
     PARENT_ALREADY_CONNECTED(BAD_REQUEST, 1011, "이미 부모가 연결되어 있습니다."),
     SELF_PARENT_CONNECT_NOT_ALLOWED(BAD_REQUEST, 1012, "본인 이메일로 부모를 연결할 수 없습니다."),
+    PIN_NOT_SET(NOT_FOUND, 1013, "PIN번호를 찾을 수 없습니다."),
+    PIN_INVALID_PIN(BAD_REQUEST, 1014, "PIN번호가 다릅니다."),
 
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
