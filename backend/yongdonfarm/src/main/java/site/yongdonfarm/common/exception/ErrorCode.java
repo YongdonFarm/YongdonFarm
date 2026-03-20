@@ -14,6 +14,15 @@ public enum ErrorCode {
     USER_NOT_AUTHENTICATED(UNAUTHORIZED, 1002, "로그인이 필요한 요청입니다."),
     ACCESS_DENIED(FORBIDDEN, 1003, "접근 권한이 없습니다."),
     ACCESS_TOKEN_INVALID(UNAUTHORIZED, 1004, "유효하지 않은 AccessToken 입니다."),
+    INVALID_ROLE_CHANGE(BAD_REQUEST, 1005, "이미 역할이 설정된 사용자입니다."),
+    INVALID_ROLE_SELECTION(BAD_REQUEST, 1006, "유효하지 않은 역할입니다."),
+    CHILD_NOT_FOUND(NOT_FOUND, 1007, "자녀 정보를 찾을 수 없습니다."),
+    PARENT_NOT_FOUND(NOT_FOUND, 1008, "부모 사용자를 찾을 수 없습니다."),
+    INVALID_PARENT_EMAIL(BAD_REQUEST, 1009, "부모 계정 이메일이 아닙니다."),
+    INVALID_CHILD_USER(BAD_REQUEST, 1010, "자녀만 부모를 연결할 수 있습니다."),
+    PARENT_ALREADY_CONNECTED(BAD_REQUEST, 1011, "이미 부모가 연결되어 있습니다."),
+    SELF_PARENT_CONNECT_NOT_ALLOWED(BAD_REQUEST, 1012, "본인 이메일로 부모를 연결할 수 없습니다."),
+
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
 

@@ -3,11 +3,18 @@ package site.yongdonfarm.user.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.common.exception.ErrorCode;
+import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.external.ssafy.client.SsafyMemberClient;
 import site.yongdonfarm.external.ssafy.dto.request.SsafyAuthRequest;
 import site.yongdonfarm.external.ssafy.dto.response.SsafyAuthResponse;
 import site.yongdonfarm.external.ssafy.factory.SsafyCommonFactory;
+import site.yongdonfarm.user.entity.Child;
+import site.yongdonfarm.user.entity.Role;
 import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.policy.ParentConnectionPolicy;
+import site.yongdonfarm.user.policy.UserRolePolicy;
+import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
 
 @Service
@@ -15,6 +22,7 @@ import site.yongdonfarm.user.repository.UserRepository;
 @Transactional(readOnly = true)
 public class UserService {
     private final UserRepository userRepository;
+    private final ChildRepository childRepository;
     private final SsafyMemberClient ssafyMemberClient;
     private final SsafyCommonFactory ssafyCommonFactory;
 
@@ -38,6 +46,38 @@ public class UserService {
         return user;
     }
 
+    @Transactional
+    public User updateRole(Long userId, Role role) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        UserRolePolicy.validateRoleChange(user, role);
+
+        user.updateRole(role);
+
+        if (role == Role.ROLE_CHILD) {
+            createChildIfNeeded(user);
+        }
+
+        return user;
+    }
+
+    @Transactional
+    public void connectParentByEmail(Long childUserId, String parentEmail) {
+        User childUser = userRepository.findById(childUserId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        User parentUser = userRepository.findByEmail(parentEmail)
+                .orElseThrow(() -> new GlobalException(ErrorCode.PARENT_NOT_FOUND));
+
+        Child child = childRepository.findById(childUserId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        ParentConnectionPolicy.validate(childUser, parentUser, child);
+
+        child.connectParent(parentUser);
+    }
+
     private String createSsafyUserId(String email, Integer version) {
         int atIndex = email.indexOf("@");
 
@@ -57,5 +97,13 @@ public class UserService {
             SsafyAuthResponse response = ssafyMemberClient.createMember(request);
             return response.userKey();
         }
+    }
+
+    private void createChildIfNeeded(User user) {
+        if (childRepository.existsById(user.getId())) {
+            return;
+        }
+
+        childRepository.save(Child.create(user));
     }
 }

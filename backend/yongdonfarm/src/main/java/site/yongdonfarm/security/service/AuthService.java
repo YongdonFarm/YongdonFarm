@@ -11,6 +11,7 @@ import site.yongdonfarm.security.dto.response.RefreshTokenValueResponse;
 import site.yongdonfarm.security.jwt.TokenProvider;
 import site.yongdonfarm.security.util.CookieUtil;
 import site.yongdonfarm.security.util.RefreshTokenUtil;
+import site.yongdonfarm.user.entity.User;
 
 import java.util.UUID;
 
@@ -38,6 +39,31 @@ public class AuthService {
     public void logout(Long userId, HttpServletRequest request, HttpServletResponse response) {
         deleteRefreshTokenIfExists(request);
         clearAuthCookies(response);
+    }
+
+    public void reissueAfterRoleChange(
+            User user,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        deleteRefreshTokenIfExists(request);
+
+        String accessToken = tokenProvider.generateAccessToken(
+                user.getId(),
+                user.getUserKey(),
+                user.getRole()
+        );
+
+        String refreshToken = UUID.randomUUID().toString();
+        refreshTokenUtil.save(
+                user.getId(),
+                user.getUserKey(),
+                user.getRole(),
+                HashUtil.sha256(refreshToken)
+        );
+
+        cookieUtil.addAccessTokenCookie(response, accessToken);
+        cookieUtil.addRefreshTokenCookie(response, refreshToken);
     }
 
     private String extractRefreshToken(HttpServletRequest request) {
