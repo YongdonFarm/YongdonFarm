@@ -1,32 +1,36 @@
 package site.yongdonfarm.ai.client;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
 import site.yongdonfarm.ai.dto.request.GmsRequest;
-import site.yongdonfarm.ai.dto.response.GmsResponse;
+
 
 @Component
-@RequiredArgsConstructor
 public class GmsClient {
-    private final WebClient.Builder webClientBuilder;
+    private final WebClient webClient;
+    public GmsClient(
+            WebClient.Builder webClientBuilder,
+            @Value("${gms.url}") String gmsUrl,
+            @Value("${gms.key}") String gmsKey
+    ){
+        this.webClient = webClientBuilder
+                .baseUrl(gmsUrl)
+                .defaultHeader("Authorization", "Bearer " + gmsKey)
+                .build();
+    }
 
-    @Value("${gms.url}")
-    private String gmsUrl;
-
-    @Value("${gms.key}")
-    private String gmsKey;
-
-    public GmsResponse requestCoachMessage(GmsRequest request){
-        return webClientBuilder.build()
-                .post()
-                .uri(gmsUrl)
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + gmsKey)
+    public Flux<String> requestCoachMessageStream(GmsRequest request){
+        return webClient.post()
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM)
                 .bodyValue(request)
                 .retrieve()
-                .bodyToMono(GmsResponse.class)
-                .block();
+                .bodyToFlux(new ParameterizedTypeReference<ServerSentEvent<String>>() {})
+                .mapNotNull(ServerSentEvent::data);
     }
 }
