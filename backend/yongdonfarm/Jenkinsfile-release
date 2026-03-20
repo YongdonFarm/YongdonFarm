@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     options {
-            skipDefaultCheckout(true)
-        }
+        skipDefaultCheckout(true)
+    }
 
     environment {
         GIT_URL = 'https://lab.ssafy.com/s14-fintech-finance-sub1/S14P21A106.git'
@@ -33,19 +33,25 @@ pipeline {
 
         stage('Grant Execute Permission') {
             steps {
-                sh 'chmod +x ./gradlew'
+                dir("${PROJECT_DIR}") {
+                    sh 'chmod +x ./gradlew'
+                }
             }
         }
 
         stage('Build') {
             steps {
-                sh './gradlew clean bootJar'
+                dir("${PROJECT_DIR}") {
+                    sh './gradlew clean bootJar'
+                }
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh "docker build -t ${FULL_IMAGE_NAME} ."
+                dir("${PROJECT_DIR}") {
+                    sh "docker build -t ${FULL_IMAGE_NAME} ."
+                }
             }
         }
 
