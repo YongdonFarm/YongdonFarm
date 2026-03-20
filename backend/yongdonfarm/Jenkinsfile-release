@@ -1,0 +1,91 @@
+pipeline {
+    agent any
+
+    environment {
+        GIT_URL = 'YOUR_GITLAB_REPO_URL'
+        GIT_CREDENTIALS_ID = 'gitlab-credentials'
+        BRANCH_NAME = 'backend-release'
+
+        DOCKER_REGISTRY = 'mindesu'
+        IMAGE_NAME = 'yongdonfarm-backend'
+        IMAGE_TAG = 'latest'
+        FULL_IMAGE_NAME = "${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+
+        EC2_HOST = '3.36.67.68'
+        EC2_USER = 'ubuntu'
+        REMOTE_APP_DIR = '/home/ubuntu/yongdonfarm'
+        REMOTE_COMPOSE_FILE = 'compose.prod.yml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: "${BRANCH_NAME}",
+                    url: "${GIT_URL}",
+                    credentialsId: "${GIT_CREDENTIALS_ID}"
+            }
+        }
+
+        stage('Grant Execute Permission') {
+            steps {
+                sh 'chmod +x ./gradlew'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh './gradlew clean bootJar'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh "docker build -t ${FULL_IMAGE_NAME} ."
+            }
+        }
+
+        stage('Docker Login') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                sh "docker push ${FULL_IMAGE_NAME}"
+            }
+        }
+
+        stage('Deploy To EC2') {
+            steps {
+                sshagent(['ec2-ssh-key']) {
+                    sh """
+                        ssh -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} '
+                            cd ${REMOTE_APP_DIR} &&
+                            docker compose -f ${REMOTE_COMPOSE_FILE} pull &&
+                            docker compose -f ${REMOTE_COMPOSE_FILE} up -d &&
+                            docker image prune -f
+                        '
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '🚀 backend-release CD 성공'
+        }
+        failure {
+            echo '❌ backend-release CD 실패'
+        }
+    }
+}

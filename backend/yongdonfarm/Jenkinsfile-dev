@@ -1,0 +1,65 @@
+pipeline {
+    agent any
+
+    environment {
+        GIT_URL = 'YOUR_GITLAB_REPO_URL'
+        GIT_CREDENTIALS_ID = 'gitlab-credentials'
+        BRANCH_NAME = 'backend-dev'
+
+        IMAGE_NAME = 'yongdonfarm-backend'
+        IMAGE_TAG = 'dev'
+        LOCAL_IMAGE = "${IMAGE_NAME}:${IMAGE_TAG}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: "${BRANCH_NAME}",
+                    url: "${GIT_URL}",
+                    credentialsId: "${GIT_CREDENTIALS_ID}"
+            }
+        }
+
+        stage('Grant Execute Permission') {
+            steps {
+                sh 'chmod +x ./gradlew'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh './gradlew clean bootJar'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh './gradlew test'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh "docker build -t ${LOCAL_IMAGE} ."
+            }
+        }
+
+        stage('Compose Validate') {
+            steps {
+                sh 'docker compose -f compose.yml config'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ backend-dev CI 성공'
+        }
+        failure {
+            echo '❌ backend-dev CI 실패'
+        }
+        always {
+            sh 'docker image prune -f || true'
+        }
+    }
+}
