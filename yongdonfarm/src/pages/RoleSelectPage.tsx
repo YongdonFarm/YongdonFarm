@@ -4,12 +4,14 @@ import cowIcon from '@/assets/icons/cow.png';
 import scarecrowIcon from '@/assets/icons/scarecrow-happy.png';
 
 type Role = 'child' | 'parent';
-type Step = 'role' | 'child-email' | 'child-code' | 'parent-code';
+type Step = 'pin' | 'role' | 'child-email';
 
 interface RoleSelectPageProps {
   initialStep?: Step;
-  onChildHomeEnter?: (childName: string) => void;
-  onParentCodeComplete?: () => void;
+  onPinComplete?: () => void;
+  onChildRoleSelect?: () => void;
+  onChildSetupComplete?: (childName: string) => void;
+  onParentSetupStart?: () => void;
 }
 
 const roleCards: Array<{
@@ -21,15 +23,15 @@ const roleCards: Array<{
 }> = [
   {
     role: 'child',
-    title: '아이',
-    description: '부모님과 연결하고 나만의 농장에서 용돈과 소비를 배워요.',
+    title: '아이로 시작하기',
+    description: '부모님 이메일을 연결하고 용돈과 미션을 함께 관리해요.',
     image: cowIcon,
     accentClassName: 'from-[#fff0b8] to-[#f3d56a]',
   },
   {
     role: 'parent',
-    title: '부모',
-    description: '자녀의 금융 습관을 함께 살피고 용돈을 설정할 수 있어요.',
+    title: '부모로 시작하기',
+    description: '인증 후 자녀를 등록하고 자동이체와 이용 내역을 관리해요.',
     image: scarecrowIcon,
     accentClassName: 'from-[#f7e1a8] to-[#c99a4d]',
   },
@@ -78,15 +80,16 @@ const StepIntro = ({
 );
 
 const RoleSelectPage = ({
-  initialStep = 'role',
-  onChildHomeEnter,
-  onParentCodeComplete,
+  initialStep = 'pin',
+  onPinComplete,
+  onChildRoleSelect,
+  onChildSetupComplete,
+  onParentSetupStart,
 }: RoleSelectPageProps) => {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [step, setStep] = useState<Step>(initialStep);
   const [parentEmail, setParentEmail] = useState('');
-  const [childCode, setChildCode] = useState('');
-  const [parentCode, setParentCode] = useState('');
+  const [pinCode, setPinCode] = useState('');
   const codeLength = 4;
 
   useEffect(() => {
@@ -183,6 +186,34 @@ const RoleSelectPage = ({
     </motion.section>
   );
 
+  if (step === 'pin') {
+    return (
+      <div className={shellClass}>
+        <div className={glowClass} />
+        <main className={pageMainClass}>
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            className={cardClass}
+          >
+            <StepIntro
+              badge="Guest Setup"
+              title="먼저 인증번호를 설정해 주세요"
+              description="역할을 고르기 전에 사용할 4자리 인증번호를 입력해 주세요."
+              image={scarecrowIcon}
+              imageAlt="인증번호 설정"
+              iconClassName="bg-[linear-gradient(180deg,_#f7e1a8_0%,_#c99a4d_100%)]"
+            />
+            {renderCodeDots(pinCode)}
+          </motion.section>
+
+          {renderKeypad(pinCode, setPinCode, () => onPinComplete?.())}
+        </main>
+      </div>
+    );
+  }
+
   if (step === 'child-email') {
     return (
       <div className={shellClass}>
@@ -197,9 +228,9 @@ const RoleSelectPage = ({
             <StepIntro
               badge="Child Setup"
               title="부모님 이메일을 입력해 주세요"
-              description="아이 계정을 부모님과 연결하기 위해 보호자 이메일을 먼저 확인할게요."
+              description="입력한 이메일로 연결 요청을 보내고, 아이 계정으로 바로 시작할 수 있어요."
               image={cowIcon}
-              imageAlt="아이"
+              imageAlt="아이 설정"
               iconClassName="bg-[linear-gradient(180deg,_#fff0b8_0%,_#f3d56a_100%)]"
             />
 
@@ -219,75 +250,16 @@ const RoleSelectPage = ({
             <button
               type="button"
               disabled={!parentEmail}
-              onClick={() => {
-                setChildCode('');
-                setStep('child-code');
-              }}
+              onClick={() => onChildSetupComplete?.('김용돈')}
               className={`mt-6 w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${
                 parentEmail
                   ? 'bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] text-[var(--yd-text)] shadow-[0_16px_28px_rgba(197,151,44,0.24)]'
                   : 'cursor-not-allowed bg-[#e6dcc1] text-[#8d836d]'
               }`}
             >
-              다음
+              시작하기
             </button>
           </motion.section>
-        </main>
-      </div>
-    );
-  }
-
-  if (step === 'child-code') {
-    return (
-      <div className={shellClass}>
-        <div className={glowClass} />
-        <main className={pageMainClass}>
-          <motion.section
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className={cardClass}
-          >
-            <StepIntro
-              badge="Child Setup"
-              title="인증 비밀번호를 입력해 주세요"
-              description="아이 전용 4자리 인증 비밀번호를 입력하면 내 농장으로 바로 들어갈 수 있어요."
-              image={cowIcon}
-              imageAlt="아이"
-              iconClassName="bg-[linear-gradient(180deg,_#fff0b8_0%,_#f3d56a_100%)]"
-            />
-            {renderCodeDots(childCode)}
-          </motion.section>
-
-          {renderKeypad(childCode, setChildCode, () => onChildHomeEnter?.('김튼튼'))}
-        </main>
-      </div>
-    );
-  }
-
-  if (step === 'parent-code') {
-    return (
-      <div className={shellClass}>
-        <div className={glowClass} />
-        <main className={pageMainClass}>
-          <motion.section
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className={cardClass}
-          >
-            <StepIntro
-              badge="Parent Setup"
-              title="이체 인증번호를 입력해 주세요"
-              description="부모님 계정에서 사용할 4자리 이체 인증번호를 입력하면 자녀 선택으로 넘어가요."
-              image={scarecrowIcon}
-              imageAlt="부모"
-              iconClassName="bg-[linear-gradient(180deg,_#f7e1a8_0%,_#c99a4d_100%)]"
-            />
-            {renderCodeDots(parentCode)}
-          </motion.section>
-
-          {renderKeypad(parentCode, setParentCode, () => onParentCodeComplete?.())}
         </main>
       </div>
     );
@@ -306,10 +278,10 @@ const RoleSelectPage = ({
           className="text-center"
         >
           <h1 className="text-[1.9rem] font-black tracking-[-0.04em] text-[var(--yd-text)] sm:text-[2.1rem]">
-            당신은 누구인가요?
+            어떤 역할로 시작할까요?
           </h1>
           <p className="mt-3 text-[13px] leading-6 text-[var(--yd-text-soft)] sm:text-[15px]">
-            용돈 농장에서 사용할 역할을 선택하고 다음 단계를 이어가 볼게요.
+            방금 설정한 인증번호를 바탕으로, 아이인지 부모인지 역할을 선택해 주세요.
           </p>
         </motion.header>
 
@@ -377,13 +349,11 @@ const RoleSelectPage = ({
 
               if (selectedRole === 'child') {
                 setParentEmail('');
-                setChildCode('');
-                setStep('child-email');
+                onChildRoleSelect?.();
                 return;
               }
 
-              setParentCode('');
-              setStep('parent-code');
+              onParentSetupStart?.();
             }}
             disabled={!selectedRole}
             className={`w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${

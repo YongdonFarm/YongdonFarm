@@ -11,7 +11,7 @@ import { mockCookieAuthState, type MockCookieRole } from '@/mocks/auth';
 
 const getDefaultPathByRole = (role: MockCookieRole) => {
   if (role === null) return '/';
-  if (role === 'ROLE_GUEST') return '/role';
+  if (role === 'ROLE_GUEST') return '/setup/pin';
   if (role === 'ROLE_CHILD') return '/child/home';
   return '/parent/home';
 };
@@ -24,12 +24,12 @@ function App() {
   const defaultPath = useMemo(() => getDefaultPathByRole(authRole), [authRole]);
 
   const roleSelectHandlers = {
-    onChildHomeEnter: (childName: string) => {
+    onChildSetupComplete: (childName: string) => {
       setSelectedChildName(childName);
       setAuthRole('ROLE_CHILD');
       navigate('/child/home');
     },
-    onParentCodeComplete: () => {
+    onParentSetupStart: () => {
       navigate('/parent/select-child');
     },
   };
@@ -43,9 +43,20 @@ function App() {
             <LandingPage
               onKakaoLogin={() => {
                 setAuthRole('ROLE_GUEST');
-                navigate('/role');
+                navigate('/setup/pin');
               }}
             />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/setup/pin"
+        element={
+          authRole === 'ROLE_GUEST' ? (
+            <RoleSelectPage initialStep="pin" onPinComplete={() => navigate('/role')} />
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -56,7 +67,25 @@ function App() {
         path="/role"
         element={
           authRole === 'ROLE_GUEST' ? (
-            <RoleSelectPage initialStep="role" {...roleSelectHandlers} />
+            <RoleSelectPage
+              initialStep="role"
+              onChildRoleSelect={() => navigate('/role/child-email')}
+              onParentSetupStart={roleSelectHandlers.onParentSetupStart}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/role/child-email"
+        element={
+          authRole === 'ROLE_GUEST' ? (
+            <RoleSelectPage
+              initialStep="child-email"
+              onChildSetupComplete={roleSelectHandlers.onChildSetupComplete}
+            />
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -88,7 +117,7 @@ function App() {
               childName={selectedChildName}
               onExit={() => {
                 setAuthRole('ROLE_GUEST');
-                navigate('/role');
+                navigate('/setup/pin');
               }}
             />
           ) : (
