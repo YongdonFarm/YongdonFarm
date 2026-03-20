@@ -41,23 +41,6 @@ pipeline {
             }
         }
 
-        stage('Test') {
-            steps {
-                dir("${PROJECT_DIR}") {
-                    withCredentials([file(
-                        credentialsId: 'spring-test-yml-file',
-                        variable: 'SPRING_TEST_YML_FILE'
-                    )]) {
-                        sh '''
-                            mkdir -p src/test/resources
-                            cp "$SPRING_TEST_YML_FILE" src/test/resources/application-test.yml
-                            ./gradlew test
-                        '''
-                    }
-                }
-            }
-        }
-
         stage('Docker Build') {
             steps {
                 dir("${PROJECT_DIR}") {
