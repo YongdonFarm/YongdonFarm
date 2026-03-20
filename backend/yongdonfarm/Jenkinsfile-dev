@@ -44,7 +44,16 @@ pipeline {
         stage('Test') {
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh './gradlew test'
+                    withCredentials([string(
+                        credentialsId: 'spring-test-yml',
+                        variable: 'SPRING_TEST_YML'
+                    )]) {
+                        sh '''
+                            mkdir -p src/test/resources
+                            printf "%s" "$SPRING_TEST_YML" > src/test/resources/application-test.yml
+                            ./gradlew test
+                        '''
+                    }
                 }
             }
         }
