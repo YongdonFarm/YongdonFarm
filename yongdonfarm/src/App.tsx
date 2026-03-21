@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
 import ChildHomePage from '@/pages/ChildHomePage';
+import ChildRepaymentPage from '@/pages/ChildRepaymentPage';
 import ChildTransferAuthPage from '@/pages/ChildTransferAuthPage';
 import ChildTransferPage from '@/pages/ChildTransferPage';
 import ChildSelectPage from '@/pages/ChildSelectPage';
@@ -120,6 +121,7 @@ function App() {
               childName={selectedChildName}
               onAccountHistoryClick={() => navigate('/child/account-history')}
               onTransferClick={() => navigate('/child/transfer')}
+              onRepaymentClick={() => navigate('/child/repayment')}
               onExit={() => {
                 setAuthRole('ROLE_GUEST');
                 navigate('/setup/pin');
@@ -155,6 +157,38 @@ function App() {
           authRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
               onBack={() => navigate('/child/transfer')}
+              onConfirm={() => navigate('/child/home')}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/repayment"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildRepaymentPage
+              onBack={() => navigate('/child/home')}
+              onRepaymentSubmit={(payload) =>
+                navigate('/child/repayment/auth', {
+                  state: payload,
+                })
+              }
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/repayment/auth"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildTransferAuthPage
+              onBack={() => navigate('/child/repayment')}
               onConfirm={() => navigate('/child/home')}
             />
           ) : (

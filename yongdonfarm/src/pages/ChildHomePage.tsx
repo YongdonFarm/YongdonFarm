@@ -3,45 +3,51 @@ import TopBar from '@/components/common/TopBar';
 import CreditCard from '@/components/home/CreditCard';
 import MessageCard from '@/components/home/MessageCard';
 import SummaryAmountCard from '@/components/home/SummaryAmountCard';
-import { childHomeTabs } from '@/constants/navigation';
 import scarecrowNormalIcon from '@/assets/icons/scarecrow-normal.png';
+import { childHomeTabs } from '@/constants/navigation';
 
 interface ChildHomePageProps {
   childName: string;
   onExit?: () => void;
   onAccountHistoryClick?: () => void;
   onTransferClick?: () => void;
+  onRepaymentClick?: () => void;
 }
 
-const ChildHomePage = ({ childName, onAccountHistoryClick, onTransferClick }: ChildHomePageProps) => {
+const ChildHomePage = ({
+  childName,
+  onAccountHistoryClick,
+  onTransferClick,
+  onRepaymentClick,
+}: ChildHomePageProps) => {
   return (
     <div className="min-h-screen bg-transparent pb-28">
-      <TopBar title={`${childName}의 농장`} subtitle="오늘도 즐겁게 용돈을 키워봐요" />
+      <TopBar title={`${childName}의 용돈팜`} subtitle="오늘도 차근차근 모으고, 알뜰하게 써봐요" />
 
       <main className="mt-8 space-y-6 px-5">
         <SummaryAmountCard
-          title="자유입출금"
-          subtitle="연결 계좌 1002-861-758034"
+          title="자유 입출금"
+          subtitle="내 계좌 SSAFY 은행 1002-861-758034"
           amount="10,000원"
           actions={[
-            { label: '계좌 상세내역 조회', onClick: onAccountHistoryClick },
+            { label: '계좌 상세내역 보기', onClick: onAccountHistoryClick },
             { label: '이체하기', onClick: onTransferClick },
           ]}
         />
 
         <SummaryAmountCard
-          title="대출 총액"
+          title="상환 금액"
           amount="45,000원"
-          actions={[{ label: '상환하기' }]}
+          actions={[{ label: '상환하기', onClick: onRepaymentClick }]}
         />
 
-        <CreditCard title="나의 농부평판" score={500} rankLabel="새싹 농부" />
+        <CreditCard title="이번 달 신용 점수" score={500} rankLabel="보통 등급" />
 
         <MessageCard
-          message={`오늘 소비가 평소보다 많아요.\n평균 소비: 15,000원, 오늘 소비: 38,000원\n내일은 소비를 조금 줄여볼까요?`}
+          message={`오늘도 계획적으로 소비해봐요.\n이번 주 사용 금액: 15,000원 / 이번 달 사용 금액: 38,000원\n남은 예산을 확인하고 필요한 곳에만 써보세요.`}
           icon={
             <div className="rounded-[28px] bg-[#efe5b8] p-3">
-              <img src={scarecrowNormalIcon} alt="풍이" className="h-16 w-16 object-contain" />
+              <img src={scarecrowNormalIcon} alt="허수아비" className="h-16 w-16 object-contain" />
             </div>
           }
         />
