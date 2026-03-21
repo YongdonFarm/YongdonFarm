@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import BaseCard from '@/components/common/BaseCard';
 import PageHeader from '@/components/common/PageHeader';
 import PrimaryButton from '@/components/common/PrimaryButton';
 
@@ -10,9 +9,6 @@ interface ChildTransferAuthPageProps {
 }
 
 interface TransferAuthState {
-  senderAccountTitle?: string;
-  senderAccountNumber?: string;
-  receiverAccountTitle?: string;
   receiverAccountNumber?: string;
   transferAmount?: string;
 }
@@ -20,23 +16,6 @@ interface TransferAuthState {
 const AUTH_CODE = '1234';
 const codeLength = 4;
 const keypadNumbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'];
-
-const TransferAccountCard = ({
-  title,
-  accountNumber,
-}: {
-  title: string;
-  accountNumber: string;
-}) => {
-  return (
-    <BaseCard className="rounded-[30px] px-5 py-5">
-      <div className="space-y-2">
-        <p className="text-[1.05rem] font-black text-[var(--yd-text)]">{title}</p>
-        <p className="text-[0.95rem] font-extrabold text-[var(--yd-text)]">통장번호 - {accountNumber}</p>
-      </div>
-    </BaseCard>
-  );
-};
 
 const CompletionMark = () => {
   return (
@@ -63,9 +42,6 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
   const transferSummary = useMemo(
     () => ({
-      senderAccountTitle: state?.senderAccountTitle ?? '내 SSAFY 은행 계좌에서',
-      senderAccountNumber: state?.senderAccountNumber ?? '110785998256',
-      receiverAccountTitle: state?.receiverAccountTitle ?? '김민수님 계좌로',
       receiverAccountNumber: state?.receiverAccountNumber ?? '981025681234567',
       transferAmount: state?.transferAmount ?? '10,000원',
     }),
