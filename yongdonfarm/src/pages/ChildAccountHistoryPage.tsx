@@ -7,6 +7,7 @@ import PrimaryButton from '@/components/common/PrimaryButton';
 interface ChildAccountHistoryPageProps {
   childName: string;
   onBack?: () => void;
+  onTransferClick?: () => void;
 }
 
 const childAccountHistory: AccountHistoryRecord[] = [
@@ -18,7 +19,7 @@ const childAccountHistory: AccountHistoryRecord[] = [
   { id: '6', title: '설날 세뱃돈', amount: 70000, balance: 275300, date: new Date('2026-01-28') },
 ];
 
-const ChildAccountSummaryCard = () => {
+const ChildAccountSummaryCard = ({ onTransferClick }: { onTransferClick?: () => void }) => {
   return (
     <BaseCard className="space-y-8 rounded-[34px] px-6 py-6">
       <div className="space-y-3">
@@ -30,7 +31,11 @@ const ChildAccountSummaryCard = () => {
       </div>
 
       <div className="flex justify-end">
-        <PrimaryButton fullWidth={false} className="min-w-[180px] px-8 py-4 text-base">
+        <PrimaryButton
+          fullWidth={false}
+          className="min-w-[180px] px-8 py-4 text-base"
+          onClick={onTransferClick}
+        >
           이체하기
         </PrimaryButton>
       </div>
@@ -38,11 +43,11 @@ const ChildAccountSummaryCard = () => {
   );
 };
 
-const ChildAccountHistoryPage = ({ childName, onBack }: ChildAccountHistoryPageProps) => {
+const ChildAccountHistoryPage = ({ childName, onBack, onTransferClick }: ChildAccountHistoryPageProps) => {
   return (
     <AccountHistoryPageBase
       title={`${childName} 계좌 상세내역`}
-      headerContent={<ChildAccountSummaryCard />}
+      headerContent={<ChildAccountSummaryCard onTransferClick={onTransferClick} />}
       records={childAccountHistory}
       onBack={onBack}
     />

@@ -170,6 +170,7 @@ function App() {
             <ChildAccountHistoryPage
               childName={selectedChildName}
               onBack={() => navigate('/child/home')}
+              onTransferClick={() => navigate('/child/transfer')}
             />
           ) : (
             <Navigate to={defaultPath} replace />
