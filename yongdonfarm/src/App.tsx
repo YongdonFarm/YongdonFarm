@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
 import ChildHomePage from '@/pages/ChildHomePage';
+import ChildTransferPage from '@/pages/ChildTransferPage';
 import ChildSelectPage from '@/pages/ChildSelectPage';
 import DepositHistoryPage from '@/pages/DepositHistoryPage';
 import LandingPage from '@/pages/LandingPage';
@@ -117,11 +118,23 @@ function App() {
             <ChildHomePage
               childName={selectedChildName}
               onAccountHistoryClick={() => navigate('/child/account-history')}
+              onTransferClick={() => navigate('/child/transfer')}
               onExit={() => {
                 setAuthRole('ROLE_GUEST');
                 navigate('/setup/pin');
               }}
             />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/transfer"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildTransferPage onBack={() => navigate('/child/home')} />
           ) : (
             <Navigate to={defaultPath} replace />
           )
