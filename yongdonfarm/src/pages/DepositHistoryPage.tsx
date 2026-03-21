@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import DateRangeDisplay from '@/components/common/DateRangeDisplay';
+import FilterDropdownPanel from '@/components/common/FilterDropdownPanel';
 import FilterOptionGroup from '@/components/common/FilterOptionGroup';
 import PageHeader from '@/components/common/PageHeader';
 import TransactionHistoryItem from '@/components/common/TransactionHistoryItem';
+import filterDropdownIcon from '@/assets/icons/filter-dropdown.svg';
 
 type PeriodPreset = '1m' | '3m' | '6m' | '12m';
 type DateAnchor = 'start' | 'end';
@@ -177,9 +179,7 @@ const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
       />
 
       <main className="mx-auto mt-4 max-w-[520px] px-5">
-        <p className="text-sm font-bold text-[var(--yd-text-soft)]">{summaryText}</p>
-
-        <div className="mt-6 space-y-6 rounded-[32px] border border-[var(--yd-border)] bg-[var(--yd-surface)] px-6 py-7 shadow-[var(--yd-shadow)]">
+        <FilterDropdownPanel summary={summaryText} iconSrc={filterDropdownIcon}>
           <section>
             <h2 className="text-[1.1rem] font-black text-[var(--yd-text)]">조회 기간</h2>
             <div className="mt-3 grid grid-cols-4 gap-3">
@@ -229,7 +229,7 @@ const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
             value={sortOrder}
             onChange={setSortOrder}
           />
-        </div>
+        </FilterDropdownPanel>
 
         <section className="mt-6 rounded-[32px] border border-[var(--yd-border)] bg-[var(--yd-surface)] px-6 py-5 shadow-[var(--yd-shadow)]">
           <p className="text-sm font-bold text-[var(--yd-text-soft)]">
