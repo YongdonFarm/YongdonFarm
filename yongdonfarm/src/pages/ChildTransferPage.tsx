@@ -5,6 +5,13 @@ import PrimaryButton from '@/components/common/PrimaryButton';
 
 interface ChildTransferPageProps {
   onBack?: () => void;
+  onTransferSubmit?: (payload: {
+    senderAccountTitle: string;
+    senderAccountNumber: string;
+    receiverAccountTitle: string;
+    receiverAccountNumber: string;
+    transferAmount: string;
+  }) => void;
 }
 
 type TransferStep = 1 | 2 | 3;
@@ -35,7 +42,7 @@ const TransferInfoRow = ({ label, value }: { label: string; value: string }) => 
   );
 };
 
-const ChildTransferPage = ({ onBack }: ChildTransferPageProps) => {
+const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps) => {
   const [step, setStep] = useState<TransferStep>(1);
   const [receiverAccountNumber, setReceiverAccountNumber] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
@@ -165,7 +172,19 @@ const ChildTransferPage = ({ onBack }: ChildTransferPageProps) => {
             <TransferInfoRow label="받는 분 통장표기" value="홍길동" />
             <TransferInfoRow label="내 통장표기" value="김민수" />
 
-            <PrimaryButton>이체</PrimaryButton>
+            <PrimaryButton
+              onClick={() =>
+                onTransferSubmit?.({
+                  senderAccountTitle,
+                  senderAccountNumber,
+                  receiverAccountTitle: `${receiverName} 계좌로`,
+                  receiverAccountNumber: sanitizedReceiverAccount,
+                  transferAmount: `${Number(sanitizedAmount).toLocaleString('ko-KR')}원`,
+                })
+              }
+            >
+              이체
+            </PrimaryButton>
           </section>
         ) : null}
       </main>
