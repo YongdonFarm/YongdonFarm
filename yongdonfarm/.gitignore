@@ -1,3 +1,6 @@
+# pem key
+*.pem
+
 # Dependencies
 /node_modules/
 /jspm_packages/
