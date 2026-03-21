@@ -4,7 +4,8 @@ import FilterOptionGroup from '@/components/common/FilterOptionGroup';
 import PageHeader from '@/components/common/PageHeader';
 import TransactionHistoryItem from '@/components/common/TransactionHistoryItem';
 
-type PeriodOption = '1m' | '3m' | '6m' | '12m';
+type PeriodPreset = '1m' | '3m' | '6m' | '12m';
+type DateAnchor = 'start' | 'end';
 type TransactionType = 'all' | 'deposit' | 'withdraw';
 type SortOrder = 'latest' | 'oldest';
 
@@ -20,7 +21,7 @@ interface HistoryRecord {
   date: Date;
 }
 
-const periodOptions: Array<{ value: PeriodOption; label: string; months: number }> = [
+const periodOptions: Array<{ value: PeriodPreset; label: string; months: number }> = [
   { value: '1m', label: '1개월', months: 1 },
   { value: '3m', label: '3개월', months: 3 },
   { value: '6m', label: '6개월', months: 6 },
@@ -48,24 +49,95 @@ const mockHistory: HistoryRecord[] = [
 ];
 
 const pad = (value: number) => value.toString().padStart(2, '0');
-const formatDate = (date: Date) =>
-  `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
 
-const subtractMonths = (date: Date, months: number) => {
+const formatDate = (date: Date) => `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+
+const toDateInputValue = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+const fromDateInputValue = (value: string) => {
+  const [year, month, day] = value.split('-').map(Number);
+
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  return new Date(year, month - 1, day);
+};
+
+const shiftMonths = (date: Date, months: number) => {
   const next = new Date(date);
-  next.setMonth(next.getMonth() - months);
+  next.setMonth(next.getMonth() + months);
   return next;
 };
 
+const clampDate = (date: Date, minDate: Date, maxDate: Date) => {
+  if (date < minDate) {
+    return minDate;
+  }
+
+  if (date > maxDate) {
+    return maxDate;
+  }
+
+  return date;
+};
+
 const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
-  const [period, setPeriod] = useState<PeriodOption>('1m');
+  const [period, setPeriod] = useState<PeriodPreset>('1m');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
   const [sortOrder, setSortOrder] = useState<SortOrder>('latest');
 
   const today = useMemo(() => new Date(), []);
-  const selectedMonths = periodOptions.find((option) => option.value === period)?.months ?? 1;
-  const startDate = useMemo(() => subtractMonths(today, selectedMonths), [today, selectedMonths]);
-  const endDate = today;
+  const earliestDate = useMemo(() => new Date('2025-01-01'), []);
+
+  const [endDate, setEndDate] = useState<Date>(today);
+  const [startDate, setStartDate] = useState<Date>(() => shiftMonths(today, -1));
+  const [anchor, setAnchor] = useState<DateAnchor>('end');
+
+  const updateRangeByPeriod = (nextPeriod: PeriodPreset, anchorType: DateAnchor, anchorDate: Date) => {
+    const months = periodOptions.find((option) => option.value === nextPeriod)?.months ?? 1;
+
+    if (anchorType === 'start') {
+      const nextStartDate = clampDate(anchorDate, earliestDate, today);
+      const nextEndDate = clampDate(shiftMonths(nextStartDate, months), nextStartDate, today);
+      setStartDate(nextStartDate);
+      setEndDate(nextEndDate);
+      return;
+    }
+
+    const nextEndDate = clampDate(anchorDate, earliestDate, today);
+    const nextStartDate = clampDate(shiftMonths(nextEndDate, -months), earliestDate, nextEndDate);
+    setStartDate(nextStartDate);
+    setEndDate(nextEndDate);
+  };
+
+  const handlePeriodChange = (value: PeriodPreset) => {
+    setPeriod(value);
+    updateRangeByPeriod(value, anchor, anchor === 'start' ? startDate : endDate);
+  };
+
+  const handleStartDateChange = (value: string) => {
+    const nextStartDate = fromDateInputValue(value);
+
+    if (!nextStartDate) {
+      return;
+    }
+
+    setAnchor('start');
+    updateRangeByPeriod(period, 'start', nextStartDate);
+  };
+
+  const handleEndDateChange = (value: string) => {
+    const nextEndDate = fromDateInputValue(value);
+
+    if (!nextEndDate) {
+      return;
+    }
+
+    setAnchor('end');
+    updateRangeByPeriod(period, 'end', nextEndDate);
+  };
 
   const filteredHistory = useMemo(() => {
     return mockHistory
@@ -82,7 +154,9 @@ const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
       );
   }, [endDate, sortOrder, startDate, transactionType]);
 
-  const summaryText = `${periodOptions.find((option) => option.value === period)?.label ?? '1개월'} · ${
+  const summaryText = `${
+    periodOptions.find((option) => option.value === period)?.label ?? '1개월'
+  } · ${formatDate(startDate)} ~ ${formatDate(endDate)} · ${
     typeOptions.find((option) => option.value === transactionType)?.label ?? '전체'
   } · ${sortOptions.find((option) => option.value === sortOrder)?.label ?? '최신순'}`;
 
@@ -116,7 +190,7 @@ const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => setPeriod(option.value)}
+                    onClick={() => handlePeriodChange(option.value)}
                     className={`rounded-[14px] border px-3 py-3 text-xs font-bold transition ${
                       isSelected
                         ? 'border-[#e0bd52] bg-[#fff1a4] text-[var(--yd-text)]'
@@ -128,7 +202,18 @@ const DepositHistoryPage = ({ onBack }: DepositHistoryPageProps) => {
                 );
               })}
             </div>
-            <DateRangeDisplay startDate={formatDate(startDate)} endDate={formatDate(endDate)} />
+            <DateRangeDisplay
+              startDate={formatDate(startDate)}
+              endDate={formatDate(endDate)}
+              startDateValue={toDateInputValue(startDate)}
+              endDateValue={toDateInputValue(endDate)}
+              minStartDateValue={toDateInputValue(earliestDate)}
+              maxStartDateValue={toDateInputValue(today)}
+              minEndDateValue={toDateInputValue(earliestDate)}
+              maxEndDateValue={toDateInputValue(today)}
+              onStartDateChange={handleStartDateChange}
+              onEndDateChange={handleEndDateChange}
+            />
           </section>
 
           <FilterOptionGroup
