@@ -9,9 +9,10 @@ import scarecrowNormalIcon from '@/assets/icons/scarecrow-normal.png';
 interface ChildHomePageProps {
   childName: string;
   onExit?: () => void;
+  onAccountHistoryClick?: () => void;
 }
 
-const ChildHomePage = ({ childName }: ChildHomePageProps) => {
+const ChildHomePage = ({ childName, onAccountHistoryClick }: ChildHomePageProps) => {
   return (
     <div className="min-h-screen bg-transparent pb-28">
       <TopBar title={`${childName}의 농장`} subtitle="오늘도 즐겁게 용돈을 키워봐요" />
@@ -22,7 +23,7 @@ const ChildHomePage = ({ childName }: ChildHomePageProps) => {
           subtitle="연결 계좌 1002-861-758034"
           amount="10,000원"
           actions={[
-            { label: '계좌 상세내역 조회' },
+            { label: '계좌 상세내역 조회', onClick: onAccountHistoryClick },
             { label: '이체하기' },
           ]}
         />
