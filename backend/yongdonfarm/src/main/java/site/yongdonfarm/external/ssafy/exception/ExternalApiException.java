@@ -1,4 +1,4 @@
-package site.yongdonfarm.common.exception;
+package site.yongdonfarm.external.ssafy.exception;
 
 import lombok.Getter;
 
@@ -14,5 +14,9 @@ public class ExternalApiException extends RuntimeException {
         this.apiName = apiName;
         this.responseCode = responseCode;
         this.responseMessage = responseMessage;
+    }
+
+    public ExternalApiException(String apiName, SsafyExternalErrorCode errorCode) {
+        this(apiName, errorCode.getCode(), errorCode.getMessage());
     }
 }

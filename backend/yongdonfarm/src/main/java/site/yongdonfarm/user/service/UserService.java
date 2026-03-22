@@ -5,10 +5,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.external.ssafy.client.SsafyDemandDepositClient;
 import site.yongdonfarm.external.ssafy.client.SsafyMemberClient;
+import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
 import site.yongdonfarm.external.ssafy.dto.request.SsafyAuthRequest;
+import site.yongdonfarm.external.ssafy.dto.request.demand_deposit.CreateDemandDepositAccountRequest;
+import site.yongdonfarm.external.ssafy.dto.request.demand_deposit.InquireDemandDepositAccountListRequest;
 import site.yongdonfarm.external.ssafy.dto.response.SsafyAuthResponse;
+import site.yongdonfarm.external.ssafy.dto.response.demand_deposit.InquireDemandDepositAccountListResponse;
 import site.yongdonfarm.external.ssafy.factory.SsafyCommonFactory;
+import site.yongdonfarm.external.ssafy.factory.SsafyDemandDepositRequestFactory;
 import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.Role;
 import site.yongdonfarm.user.entity.User;
@@ -25,6 +31,9 @@ public class UserService {
     private final ChildRepository childRepository;
     private final SsafyMemberClient ssafyMemberClient;
     private final SsafyCommonFactory ssafyCommonFactory;
+    private final SsafyDemandDepositClient ssafyDemandDepositClient;
+    private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
+    private final SsafyBankProperties ssafyBankProperties;
 
     @Transactional
     public User findOrCreateBySocialId(String socialId, String email, String profileImageUrl) {
@@ -43,7 +52,35 @@ public class UserService {
             user.assignUserKey(userKey);
         }
 
+        createDemandDepositAccountIfNeeded(user);
+
         return user;
+    }
+
+    private void createDemandDepositAccountIfNeeded(User user) {
+        String userKey = user.getUserKey();
+
+        InquireDemandDepositAccountListRequest inquireRequest =
+                ssafyDemandDepositRequestFactory.inquireAccountList(userKey);
+
+        InquireDemandDepositAccountListResponse inquireResponse =
+                ssafyDemandDepositClient.inquireAccountList(inquireRequest);
+
+        if (hasDemandDepositAccount(inquireResponse)) {
+            return;
+        }
+
+        CreateDemandDepositAccountRequest createRequest =
+                ssafyDemandDepositRequestFactory.createDemandDepositAccount(
+                        userKey,
+                        ssafyBankProperties.demandDepositUniqueNo()
+                );
+
+        ssafyDemandDepositClient.createDemandDepositAccount(createRequest);
+    }
+
+    private boolean hasDemandDepositAccount(InquireDemandDepositAccountListResponse response) {
+        return response.rec() != null && !response.rec().isEmpty();
     }
 
     @Transactional
@@ -108,22 +145,22 @@ public class UserService {
     }
 
     @Transactional
-    public void setPinNumber(Long userId, String pin){
+    public void setPinNumber(Long userId, String pin) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
         user.updatePin(pin);
     }
 
     @Transactional
-    public void checkPinNumber(Long userId, String pin){
+    public void checkPinNumber(Long userId, String pin) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
         String targetpin = user.getPin();
 
-        if(targetpin == null){
+        if (targetpin == null) {
             throw new GlobalException(ErrorCode.PIN_NOT_SET);
         }
-        if(!targetpin.equals(pin)){
+        if (!targetpin.equals(pin)) {
             throw new GlobalException(ErrorCode.PIN_INVALID_PIN);
         }
     }

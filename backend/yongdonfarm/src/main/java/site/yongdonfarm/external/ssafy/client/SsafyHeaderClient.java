@@ -1,5 +1,6 @@
 package site.yongdonfarm.external.ssafy.client;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.client.RestClient;
 import site.yongdonfarm.external.ssafy.constant.SsafyApiSpec;
 import site.yongdonfarm.external.ssafy.dto.response.HasHeader;
@@ -10,9 +11,10 @@ public abstract class SsafyHeaderClient extends SsafyClient {
 
     protected SsafyHeaderClient(
             RestClient ssafyRestClient,
+            ObjectMapper objectMapper,
             SsafyResponseValidator validator
     ) {
-        super(ssafyRestClient);
+        super(ssafyRestClient, objectMapper);
         this.validator = validator;
     }
 
