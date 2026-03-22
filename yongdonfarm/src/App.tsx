@@ -4,6 +4,7 @@ import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
 import ChildGranaryPage from '@/pages/ChildGranaryPage';
 import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
+import ChildGranaryTermsPage from '@/pages/ChildGranaryTermsPage';
 import ChildHomePage from '@/pages/ChildHomePage';
 import ChildRepaymentPage from '@/pages/ChildRepaymentPage';
 import ChildTransferAuthPage from '@/pages/ChildTransferAuthPage';
@@ -154,6 +155,7 @@ function App() {
             <ChildGranaryProductHistoryPage
               onBack={() => navigate('/child/store')}
               onTerminateConfirm={() => navigate('/child/store')}
+              onTermsClick={(productId) => navigate(`/child/store/${productId}/terms`)}
               onSavingTransferClick={(payload) =>
                 navigate('/child/transfer', {
                   state: {
@@ -174,6 +176,17 @@ function App() {
                 })
               }
             />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/store/:productId/terms"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildGranaryTermsPage childName={selectedChildName} onBack={() => navigate(-1)} />
           ) : (
             <Navigate to={defaultPath} replace />
           )

@@ -21,6 +21,7 @@ interface LoanRepaymentPayload {
 interface ChildGranaryProductHistoryPageProps {
   onBack?: () => void;
   onTerminateConfirm?: () => void;
+  onTermsClick?: (productId: string) => void;
   onSavingTransferClick?: (payload: SavingTransferPayload) => void;
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
 }
@@ -30,6 +31,7 @@ interface ProductSummaryCardProps {
   category: GranaryCategory;
   name: string;
   accountNumber: string;
+  onTermsClick?: (productId: string) => void;
   onSavingTransferClick?: (payload: SavingTransferPayload) => void;
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
 }
@@ -39,6 +41,7 @@ const ProductSummaryCard = ({
   category,
   name,
   accountNumber,
+  onTermsClick,
   onSavingTransferClick,
   onLoanRepaymentClick,
 }: ProductSummaryCardProps) => {
@@ -50,6 +53,7 @@ const ProductSummaryCard = ({
           type="button"
           fullWidth={false}
           className="rounded-[10px] px-5 py-2.5 text-[0.85rem] shadow-none"
+          onClick={() => onTermsClick?.(productId)}
         >
           약관보기
         </PrimaryButton>,
@@ -63,6 +67,7 @@ const ProductSummaryCard = ({
           type="button"
           fullWidth={false}
           className="rounded-[10px] px-4 py-2.5 text-[0.85rem] shadow-none"
+          onClick={() => onTermsClick?.(productId)}
         >
           약관보기
         </ActionButton>,
@@ -79,7 +84,7 @@ const ProductSummaryCard = ({
             })
           }
         >
-          이체하기
+          입금하기
         </PrimaryButton>,
       ];
     }
@@ -95,7 +100,7 @@ const ProductSummaryCard = ({
         상환하기
       </PrimaryButton>,
     ];
-  }, [accountNumber, category, name, onLoanRepaymentClick, onSavingTransferClick, productId]);
+  }, [accountNumber, category, name, onLoanRepaymentClick, onSavingTransferClick, onTermsClick, productId]);
 
   return (
     <BaseCard className="rounded-[30px] border-[rgba(63,44,28,0.18)] bg-white/90 px-6 py-5 shadow-none">
@@ -118,6 +123,7 @@ const ProductSummaryCard = ({
 const ChildGranaryProductHistoryPage = ({
   onBack,
   onTerminateConfirm,
+  onTermsClick,
   onSavingTransferClick,
   onLoanRepaymentClick,
 }: ChildGranaryProductHistoryPageProps) => {
@@ -132,7 +138,7 @@ const ChildGranaryProductHistoryPage = ({
   return (
     <>
       <AccountHistoryPageBase
-        title="거래내역조회"
+        title="상품 거래 내역"
         records={product.history}
         onBack={onBack}
         headerContent={
@@ -141,6 +147,7 @@ const ChildGranaryProductHistoryPage = ({
             category={product.category}
             name={product.name}
             accountNumber={product.accountNumber}
+            onTermsClick={onTermsClick}
             onSavingTransferClick={onSavingTransferClick}
             onLoanRepaymentClick={onLoanRepaymentClick}
           />
@@ -153,7 +160,7 @@ const ChildGranaryProductHistoryPage = ({
                 onClick={() => setIsTerminationModalOpen(true)}
                 className="w-full rounded-[12px] border border-[var(--yd-border)] bg-[rgba(255,252,244,0.96)] px-5 py-3.5 text-[1rem] font-black text-[var(--yd-text)]"
               >
-                해지
+                해지하기
               </button>
             </div>
           )
