@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositAccountRequest;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositProductRequest;
+import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositInfoListRequest;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositProductsRequest;
 
 import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
@@ -54,6 +55,12 @@ public class SsafyDepositRequestFactory {
                 withdrawalAccountNo,
                 accountTypeUniqueNo,
                 depositBalance
+        );
+    }
+
+    public InquireDepositInfoListRequest inquireDepositInfoList(String userKey) {
+        return new InquireDepositInfoListRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_INFO_LIST, userKey)
         );
     }
 }
