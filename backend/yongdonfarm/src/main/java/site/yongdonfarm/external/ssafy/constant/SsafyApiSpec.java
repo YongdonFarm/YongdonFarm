@@ -101,6 +101,44 @@ public enum SsafyApiSpec {
             "/edu/deposit/deleteDepositAccount"
     ),
 
+    // Saving
+    CREATE_SAVING_PRODUCT(
+            "createProduct",
+            "/edu/savings/createProduct"
+    ),
+    INQUIRE_SAVING_PRODUCTS(
+            "inquireSavingsProducts",
+            "/edu/savings/inquireSavingsProducts"
+    ),
+    CREATE_SAVING_ACCOUNT(
+            "createAccount",
+            "/edu/savings/createAccount"
+    ),
+    INQUIRE_SAVING_ACCOUNT_LIST(
+            "inquireAccountList",
+            "/edu/savings/inquireAccountList"
+    ),
+    INQUIRE_SAVING_ACCOUNT(
+            "inquireAccount",
+            "/edu/savings/inquireAccount"
+    ),
+    INQUIRE_SAVING_PAYMENT(
+            "inquirePayment",
+            "/edu/savings/inquirePayment"
+    ),
+    INQUIRE_SAVING_EXPIRY_INTEREST(
+            "inquireExpiryInterest",
+            "/edu/savings/inquireExpiryInterest"
+    ),
+    INQUIRE_SAVING_EARLY_TERMINATION_INTEREST(
+            "inquireEarlyTerminationInterest",
+            "/edu/savings/inquireEarlyTerminationInterest"
+    ),
+    DELETE_SAVING_ACCOUNT(
+            "deleteAccount",
+            "/edu/savings/deleteAccount"
+    ),
+
     TEMP("TEMP", "/temp");
 
     private final String apiName;
