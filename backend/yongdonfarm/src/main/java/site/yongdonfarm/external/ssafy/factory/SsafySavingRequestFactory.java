@@ -91,4 +91,14 @@ public class SsafySavingRequestFactory {
                 accountNo
         );
     }
+
+    public InquireSavingEarlyTerminationInterestRequest inquireSavingEarlyTerminationInterest(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireSavingEarlyTerminationInterestRequest(
+                ssafyCommonFactory.create(INQUIRE_SAVING_EARLY_TERMINATION_INTEREST, userKey),
+                accountNo
+        );
+    }
 }

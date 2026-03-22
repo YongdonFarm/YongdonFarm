@@ -130,6 +130,10 @@ public enum SsafyApiSpec {
             "inquireExpiryInterest",
             "/edu/savings/inquireExpiryInterest"
     ),
+    INQUIRE_SAVING_EARLY_TERMINATION_INTEREST(
+            "inquireEarlyTerminationInterest",
+            "/edu/savings/inquireEarlyTerminationInterest"
+    ),
 
     TEMP("TEMP", "/temp");
 

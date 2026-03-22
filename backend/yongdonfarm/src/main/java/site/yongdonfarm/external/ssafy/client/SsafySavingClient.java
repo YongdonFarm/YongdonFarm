@@ -89,4 +89,14 @@ public class SsafySavingClient extends SsafyHeaderClient {
                 InquireSavingExpiryInterestResponse.class
         );
     }
+
+    public InquireSavingEarlyTerminationInterestResponse inquireSavingEarlyTerminationInterest(
+            InquireSavingEarlyTerminationInterestRequest request
+    ) {
+        return postAndValidate(
+                INQUIRE_SAVING_EARLY_TERMINATION_INTEREST,
+                request,
+                InquireSavingEarlyTerminationInterestResponse.class
+        );
+    }
 }
