@@ -25,6 +25,8 @@ public enum ErrorCode {
     PIN_NOT_SET(NOT_FOUND, 1013, "PIN번호를 찾을 수 없습니다."),
     PIN_INVALID_PIN(BAD_REQUEST, 1014, "PIN번호가 다릅니다."),
 
+    DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
+
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
     AI_RESPONSE_EMPTY(INTERNAL_SERVER_ERROR, 8001, "AI 응답이 비어 있습니다."),
