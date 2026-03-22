@@ -61,7 +61,47 @@ public enum SsafyApiSpec {
     INQUIRE_TRANSACTION_HISTORY(
             "inquireTransactionHistory",
             "/edu/demandDeposit/inquireTransactionHistory"
-    );
+    ),
+
+    // Deposit
+    CREATE_DEPOSIT_PRODUCT(
+            "createDepositProduct",
+                    "/edu/deposit/createDepositProduct"
+    ),
+    INQUIRE_DEPOSIT_PRODUCTS(
+            "inquireDepositProducts",
+            "/edu/deposit/inquireDepositProducts"
+    ),
+    CREATE_DEPOSIT_ACCOUNT(
+            "createDepositAccount",
+            "/edu/deposit/createDepositAccount"
+    ),
+    INQUIRE_DEPOSIT_INFO_LIST(
+            "inquireDepositInfoList",
+            "/edu/deposit/inquireDepositInfoList"
+    ),
+    INQUIRE_DEPOSIT_INFO_DETAIL(
+            "inquireDepositInfoDetail",
+            "/edu/deposit/inquireDepositInfoDetail"
+    ),
+    INQUIRE_DEPOSIT_PAYMENT(
+            "inquireDepositPayment",
+            "/edu/deposit/inquireDepositPayment"
+    ),
+    INQUIRE_DEPOSIT_EXPIRY_INTEREST(
+            "inquireDepositExpiryInterest",
+            "/edu/deposit/inquireDepositExpiryInterest"
+    ),
+    INQUIRE_DEPOSIT_EARLY_TERMINATION_INTEREST(
+            "inquireDepositEarlyTerminationInterest",
+            "/edu/deposit/inquireDepositEarlyTerminationInterest"
+    ),
+    DELETE_DEPOSIT_ACCOUNT(
+            "deleteDepositAccount",
+            "/edu/deposit/deleteDepositAccount"
+    ),
+
+    TEMP("TEMP", "/temp");
 
     private final String apiName;
     private final String path;
