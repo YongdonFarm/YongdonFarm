@@ -3,10 +3,7 @@ package site.yongdonfarm.external.ssafy.factory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
-import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositAccountRequest;
-import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositProductRequest;
-import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositInfoListRequest;
-import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositProductsRequest;
+import site.yongdonfarm.external.ssafy.dto.request.deposit.*;
 
 import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
 
@@ -61,6 +58,16 @@ public class SsafyDepositRequestFactory {
     public InquireDepositInfoListRequest inquireDepositInfoList(String userKey) {
         return new InquireDepositInfoListRequest(
                 ssafyCommonFactory.create(INQUIRE_DEPOSIT_INFO_LIST, userKey)
+        );
+    }
+
+    public InquireDepositInfoDetailRequest inquireDepositInfoDetail(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireDepositInfoDetailRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_INFO_DETAIL, userKey),
+                accountNo
         );
     }
 }
