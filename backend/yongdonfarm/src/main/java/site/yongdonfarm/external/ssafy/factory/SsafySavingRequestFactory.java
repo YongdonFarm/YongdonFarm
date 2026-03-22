@@ -71,4 +71,14 @@ public class SsafySavingRequestFactory {
                 accountNo
         );
     }
+
+    public InquireSavingPaymentRequest inquireSavingPayment(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireSavingPaymentRequest(
+                ssafyCommonFactory.create(INQUIRE_SAVING_PAYMENT, userKey),
+                accountNo
+        );
+    }
 }

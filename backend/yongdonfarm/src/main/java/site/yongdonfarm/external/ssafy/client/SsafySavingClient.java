@@ -69,4 +69,14 @@ public class SsafySavingClient extends SsafyHeaderClient {
                 InquireSavingAccountResponse.class
         );
     }
+
+    public InquireSavingPaymentResponse inquireSavingPayment(
+            InquireSavingPaymentRequest request
+    ) {
+        return postAndValidate(
+                INQUIRE_SAVING_PAYMENT,
+                request,
+                InquireSavingPaymentResponse.class
+        );
+    }
 }
