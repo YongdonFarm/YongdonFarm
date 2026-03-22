@@ -1,8 +1,10 @@
 package site.yongdonfarm.external.ssafy.client;
 
 import org.springframework.web.client.RestClient;
+import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositAccountRequest;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositProductRequest;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositProductsRequest;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.CreateDepositAccountResponse;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.CreateDepositProductResponse;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositProductsResponse;
 import site.yongdonfarm.external.ssafy.validator.SsafyResponseValidator;
@@ -34,6 +36,16 @@ public class SsafyDepositClient extends SsafyHeaderClient {
                 INQUIRE_DEPOSIT_PRODUCTS,
                 request,
                 InquireDepositProductsResponse.class
+        );
+    }
+
+    public CreateDepositAccountResponse createDepositAccount(
+            CreateDepositAccountRequest request
+    ) {
+        return postAndValidate(
+                CREATE_DEPOSIT_ACCOUNT,
+                request,
+                CreateDepositAccountResponse.class
         );
     }
 }
