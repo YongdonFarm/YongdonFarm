@@ -64,4 +64,14 @@ public class SsafyDepositClient extends SsafyHeaderClient {
                 InquireDepositInfoDetailResponse.class
         );
     }
+
+    public InquireDepositPaymentResponse inquireDepositPayment(
+            InquireDepositPaymentRequest request
+    ) {
+        return postAndValidate(
+                INQUIRE_DEPOSIT_PAYMENT,
+                request,
+                InquireDepositPaymentResponse.class
+        );
+    }
 }

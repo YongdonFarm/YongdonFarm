@@ -84,6 +84,10 @@ public enum SsafyApiSpec {
             "inquireDepositInfoDetail",
             "/edu/deposit/inquireDepositInfoDetail"
     ),
+    INQUIRE_DEPOSIT_PAYMENT(
+            "inquireDepositPayment",
+            "/edu/deposit/inquireDepositPayment"
+    ),
 
     TEMP("TEMP", "/temp");
 

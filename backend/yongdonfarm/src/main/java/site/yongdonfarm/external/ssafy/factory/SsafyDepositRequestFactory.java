@@ -70,4 +70,14 @@ public class SsafyDepositRequestFactory {
                 accountNo
         );
     }
+
+    public InquireDepositPaymentRequest inquireDepositPayment(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireDepositPaymentRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_PAYMENT, userKey),
+                accountNo
+        );
+    }
 }
