@@ -1,15 +1,21 @@
 package site.yongdonfarm.external.ssafy.client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
-import site.yongdonfarm.common.exception.ExternalApiException;
+import site.yongdonfarm.external.ssafy.dto.response.SsafyErrorResponse;
+import site.yongdonfarm.external.ssafy.exception.ExternalApiException;
 import site.yongdonfarm.external.ssafy.constant.SsafyApiSpec;
+import site.yongdonfarm.external.ssafy.exception.SsafyExternalErrorCode;
 
 @RequiredArgsConstructor
 public abstract class SsafyClient {
+
     protected final RestClient ssafyRestClient;
+    protected final ObjectMapper objectMapper;
 
     protected <T, R> R post(SsafyApiSpec apiSpec, T request, Class<R> responseType) {
         try {
@@ -19,27 +25,65 @@ public abstract class SsafyClient {
                     .retrieve()
                     .body(responseType);
 
-            if (response == null) {
-                throw new ExternalApiException(
-                        apiSpec.getApiName(),
-                        "EMPTY_RESPONSE",
-                        "SSAFY API 응답 바디가 비어 있습니다."
-                );
-            }
+            return requireResponseBody(apiSpec, response);
 
-            return response;
         } catch (RestClientResponseException e) {
-            throw new ExternalApiException(
-                    apiSpec.getApiName(),
-                    "HTTP_" + e.getStatusCode().value(),
-                    "SSAFY API 호출 중 HTTP 오류가 발생했습니다."
-            );
+            throw handleHttpError(apiSpec, e);
         } catch (RestClientException e) {
             throw new ExternalApiException(
                     apiSpec.getApiName(),
-                    "CLIENT_ERROR",
-                    "SSAFY API 호출 중 통신 오류가 발생했습니다."
+                    SsafyExternalErrorCode.CLIENT_ERROR
             );
         }
+    }
+
+    private <R> R requireResponseBody(SsafyApiSpec apiSpec, R response) {
+        if (response == null) {
+            throw new ExternalApiException(
+                    apiSpec.getApiName(),
+                    SsafyExternalErrorCode.EMPTY_RESPONSE
+            );
+        }
+        return response;
+    }
+
+    private ExternalApiException handleHttpError(
+            SsafyApiSpec apiSpec,
+            RestClientResponseException e
+    ) {
+        String responseBody = e.getResponseBodyAsString();
+        SsafyErrorResponse errorResponse = parseErrorResponse(responseBody);
+
+        if (errorResponse != null
+                && hasText(errorResponse.responseCode())
+                && hasText(errorResponse.responseMessage())) {
+            return new ExternalApiException(
+                    apiSpec.getApiName(),
+                    errorResponse.responseCode(),
+                    errorResponse.responseMessage()
+            );
+        }
+
+        return new ExternalApiException(
+                apiSpec.getApiName(),
+                SsafyExternalErrorCode.HTTP_ERROR.getCode(),
+                SsafyExternalErrorCode.HTTP_ERROR.getMessage()
+        );
+    }
+
+    private SsafyErrorResponse parseErrorResponse(String responseBody) {
+        if (!hasText(responseBody)) {
+            return null;
+        }
+
+        try {
+            return objectMapper.readValue(responseBody, SsafyErrorResponse.class);
+        } catch (JsonProcessingException e) {
+            return null;
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }
