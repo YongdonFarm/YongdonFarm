@@ -27,6 +27,9 @@ public enum ErrorCode {
 
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
+    AI_RESPONSE_EMPTY(INTERNAL_SERVER_ERROR, 8001, "AI 응답이 비어 있습니다."),
+    AI_CALL_FAILED(BAD_GATEWAY, 8002, "AI 서버 호출에 실패했습니다."),
+    AI_CHAT_CACHE_SAVE_FAILED(INTERNAL_SERVER_ERROR, 8003, "AI 응답 캐시 저장에 실패했습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
