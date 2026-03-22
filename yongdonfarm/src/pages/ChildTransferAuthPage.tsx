@@ -9,7 +9,11 @@ interface ChildTransferAuthPageProps {
 }
 
 interface TransferAuthState {
+  source?: 'granary-saving' | 'granary-loan';
+  productId?: string;
+  productName?: string;
   receiverAccountNumber?: string;
+  receiverAccountTitle?: string;
   transferAmount?: string;
 }
 
@@ -40,13 +44,31 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
   const [errorMessage, setErrorMessage] = useState('');
   const [isCompleted, setIsCompleted] = useState(false);
 
-  const transferSummary = useMemo(
-    () => ({
-      receiverAccountNumber: state?.receiverAccountNumber ?? '981025681234567',
-      transferAmount: state?.transferAmount ?? '10,000원',
-    }),
-    [state]
-  );
+  const completionCopy = useMemo(() => {
+    const amount = state?.transferAmount ?? '10,000원';
+
+    if (state?.source === 'granary-saving') {
+      return {
+        title: '적금 이체를 완료했어요',
+        description: `${state.productName ?? '적금'} 계좌로\n${amount}을 이체했어요`,
+        authDescription: '적금 이체를 완료하려면 4자리 인증번호가 필요해요',
+      };
+    }
+
+    if (state?.source === 'granary-loan') {
+      return {
+        title: '대출 상환을 완료했어요',
+        description: `${state.productName ?? '대출'} 상품에\n${amount}을 상환했어요`,
+        authDescription: '대출 상환을 완료하려면 4자리 인증번호가 필요해요',
+      };
+    }
+
+    return {
+      title: '이체를 완료했어요',
+      description: `IBK 은행 ${state?.receiverAccountNumber ?? '981025681234567'}\n김민수님께 ${amount}을 보냈어요`,
+      authDescription: '이체를 완료하려면 4자리 인증번호가 필요해요',
+    };
+  }, [state]);
 
   const handleCodeInput = (value: string) => {
     if (value === 'delete') {
@@ -67,7 +89,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
   const handleSubmit = () => {
     if (authCode !== AUTH_CODE) {
       setAuthCode('');
-      setErrorMessage('인증번호가 일치하지 않아요. 다시 확인해주세요.');
+      setErrorMessage('인증번호가 일치하지 않아요. 다시 확인해 주세요.');
       return;
     }
 
@@ -86,12 +108,10 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
             <div className="mt-10 space-y-4">
               <h1 className="text-[2rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-                이체를 완료했어요
+                {completionCopy.title}
               </h1>
-              <p className="text-[1.05rem] font-extrabold leading-8 text-[#a7a29a]">
-                IBK 은행 {transferSummary.receiverAccountNumber}
-                <br />
-                김민수님께 {transferSummary.transferAmount}을 보냈어요
+              <p className="whitespace-pre-line text-[1.05rem] font-extrabold leading-8 text-[#a7a29a]">
+                {completionCopy.description}
               </p>
             </div>
           </div>
@@ -120,13 +140,12 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
       <main className="mx-auto mt-3 max-w-[520px] px-5">
         <section className="space-y-7">
-
           <section className="rounded-[32px] border border-[var(--yd-border)] bg-[var(--yd-surface)] px-6 py-7 shadow-[var(--yd-shadow)]">
             <h1 className="text-[1.6rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
               인증번호를 입력해주세요
             </h1>
             <p className="mt-2 text-[1rem] font-bold text-[#b3aea4]">
-              이체를 완료하려면 4자리 인증번호가 필요해요
+              {completionCopy.authDescription}
             </p>
 
             <div className="mt-8 flex items-center justify-center gap-3">

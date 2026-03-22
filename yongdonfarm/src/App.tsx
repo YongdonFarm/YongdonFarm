@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
+import ChildGranaryPage from '@/pages/ChildGranaryPage';
+import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
 import ChildHomePage from '@/pages/ChildHomePage';
 import ChildRepaymentPage from '@/pages/ChildRepaymentPage';
 import ChildTransferAuthPage from '@/pages/ChildTransferAuthPage';
@@ -22,6 +24,7 @@ const getDefaultPathByRole = (role: MockCookieRole) => {
 
 function App() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [authRole, setAuthRole] = useState<MockCookieRole>(mockCookieAuthState.role);
   const [selectedChildName, setSelectedChildName] = useState<string>(mockCookieAuthState.childName);
 
@@ -122,10 +125,54 @@ function App() {
               onAccountHistoryClick={() => navigate('/child/account-history')}
               onTransferClick={() => navigate('/child/transfer')}
               onRepaymentClick={() => navigate('/child/repayment')}
-              onExit={() => {
-                setAuthRole('ROLE_GUEST');
-                navigate('/setup/pin');
-              }}
+              onExit={() => navigate('/child/store')}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/store"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildGranaryPage
+              onHomeClick={() => navigate('/child/home')}
+              onProductClick={(productId) => navigate(`/child/store/${productId}`)}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/store/:productId"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildGranaryProductHistoryPage
+              onBack={() => navigate('/child/store')}
+              onTerminateConfirm={() => navigate('/child/store')}
+              onSavingTransferClick={(payload) =>
+                navigate('/child/transfer', {
+                  state: {
+                    source: 'granary-saving',
+                    productId: payload.productId,
+                    productName: payload.productName,
+                    receiverAccountNumber: payload.accountNumber,
+                  },
+                })
+              }
+              onLoanRepaymentClick={(payload) =>
+                navigate('/child/repayment', {
+                  state: {
+                    source: 'granary-loan',
+                    productId: payload.productId,
+                    productName: payload.productName,
+                  },
+                })
+              }
             />
           ) : (
             <Navigate to={defaultPath} replace />
@@ -138,10 +185,22 @@ function App() {
         element={
           authRole === 'ROLE_CHILD' ? (
             <ChildTransferPage
-              onBack={() => navigate('/child/home')}
+              onBack={() => {
+                const state = (location.state ?? {}) as { source?: string; productId?: string };
+
+                if (state.source === 'granary-saving' && state.productId) {
+                  navigate(`/child/store/${state.productId}`);
+                  return;
+                }
+
+                navigate('/child/home');
+              }}
               onTransferSubmit={(payload) =>
                 navigate('/child/transfer/auth', {
-                  state: payload,
+                  state: {
+                    ...payload,
+                    ...((location.state ?? {}) as { source?: string; productId?: string }),
+                  },
                 })
               }
             />
@@ -157,7 +216,16 @@ function App() {
           authRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
               onBack={() => navigate('/child/transfer')}
-              onConfirm={() => navigate('/child/home')}
+              onConfirm={() => {
+                const state = (location.state ?? {}) as { source?: string; productId?: string };
+
+                if (state.source === 'granary-saving' && state.productId) {
+                  navigate(`/child/store/${state.productId}`);
+                  return;
+                }
+
+                navigate('/child/home');
+              }}
             />
           ) : (
             <Navigate to={defaultPath} replace />
@@ -170,10 +238,22 @@ function App() {
         element={
           authRole === 'ROLE_CHILD' ? (
             <ChildRepaymentPage
-              onBack={() => navigate('/child/home')}
+              onBack={() => {
+                const state = (location.state ?? {}) as { source?: string; productId?: string };
+
+                if (state.source === 'granary-loan' && state.productId) {
+                  navigate(`/child/store/${state.productId}`);
+                  return;
+                }
+
+                navigate('/child/home');
+              }}
               onRepaymentSubmit={(payload) =>
                 navigate('/child/repayment/auth', {
-                  state: payload,
+                  state: {
+                    ...payload,
+                    ...((location.state ?? {}) as { source?: string; productId?: string }),
+                  },
                 })
               }
             />
@@ -189,7 +269,16 @@ function App() {
           authRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
               onBack={() => navigate('/child/repayment')}
-              onConfirm={() => navigate('/child/home')}
+              onConfirm={() => {
+                const state = (location.state ?? {}) as { source?: string; productId?: string };
+
+                if (state.source === 'granary-loan' && state.productId) {
+                  navigate(`/child/store/${state.productId}`);
+                  return;
+                }
+
+                navigate('/child/home');
+              }}
             />
           ) : (
             <Navigate to={defaultPath} replace />

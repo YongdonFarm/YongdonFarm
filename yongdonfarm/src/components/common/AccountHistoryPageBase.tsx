@@ -25,6 +25,7 @@ interface AccountHistoryPageBaseProps {
   onBack?: () => void;
   description?: string;
   headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 const periodOptions: Array<{ value: PeriodPreset; label: string; months: number }> = [
@@ -86,6 +87,7 @@ const AccountHistoryPageBase = ({
   onBack,
   description,
   headerContent,
+  footerContent,
 }: AccountHistoryPageBaseProps) => {
   const [period, setPeriod] = useState<PeriodPreset>('1m');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
@@ -261,6 +263,8 @@ const AccountHistoryPageBase = ({
             )}
           </div>
         </section>
+
+        {footerContent ? <div className="mt-6">{footerContent}</div> : null}
       </main>
     </div>
   );

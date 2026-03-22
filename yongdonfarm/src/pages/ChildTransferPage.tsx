@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import BaseCard from '@/components/common/BaseCard';
 import PageHeader from '@/components/common/PageHeader';
 import PrimaryButton from '@/components/common/PrimaryButton';
@@ -12,6 +13,13 @@ interface ChildTransferPageProps {
     receiverAccountNumber: string;
     transferAmount: string;
   }) => void;
+}
+
+interface SavingTransferLocationState {
+  source?: 'granary-saving';
+  productId?: string;
+  productName?: string;
+  receiverAccountNumber?: string;
 }
 
 type TransferStep = 1 | 2 | 3;
@@ -43,21 +51,40 @@ const TransferInfoRow = ({ label, value }: { label: string; value: string }) => 
 };
 
 const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps) => {
-  const [step, setStep] = useState<TransferStep>(1);
-  const [receiverAccountNumber, setReceiverAccountNumber] = useState('');
+  const location = useLocation();
+  const locationState = (location.state ?? {}) as SavingTransferLocationState;
+  const isSavingTransferFlow = locationState.source === 'granary-saving';
+
+  const [step, setStep] = useState<TransferStep>(isSavingTransferFlow ? 2 : 1);
+  const [receiverAccountNumber, setReceiverAccountNumber] = useState(
+    locationState.receiverAccountNumber ?? ''
+  );
   const [transferAmount, setTransferAmount] = useState('');
 
   const availableAmount = useMemo(() => '1,240,000원', []);
   const senderAccountNumber = '110785998256';
   const senderAccountTitle = '내 SSAFY 은행 계좌에서';
-  const receiverName = '김민수님';
+  const receiverName = isSavingTransferFlow
+    ? `${locationState.productName ?? '적금'} 계좌`
+    : '김민수님';
+  const receiverLabel = isSavingTransferFlow ? '어느 적금 계좌로 보낼까요?' : '어떤 계좌로 보낼까요?';
+  const amountTitle = isSavingTransferFlow ? '얼마를 이체할까요?' : '얼마를 이체하시겠어요?';
+  const receiverDisplayLabel = isSavingTransferFlow ? '받는 계좌 통장표기' : '받는 분 통장표기';
+  const receiverDisplayValue = isSavingTransferFlow
+    ? locationState.productName ?? '적금 계좌'
+    : '홍길동';
 
   const sanitizedReceiverAccount = receiverAccountNumber.replace(/[^0-9]/g, '');
   const sanitizedAmount = transferAmount.replace(/[^0-9]/g, '');
 
   const handleBack = () => {
-    if (step > 1) {
-      setStep((prev) => (prev - 1) as TransferStep);
+    if (step === 3) {
+      setStep(2);
+      return;
+    }
+
+    if (!isSavingTransferFlow && step === 2) {
+      setStep(1);
       return;
     }
 
@@ -100,7 +127,7 @@ const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps)
         {step === 1 ? (
           <section className="space-y-7">
             <h1 className="text-[2rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-              어떤 계좌로 보낼까요?
+              {receiverLabel}
             </h1>
 
             <BaseCard className="rounded-[30px] px-6 py-6">
@@ -135,14 +162,14 @@ const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps)
             <div className="space-y-4">
               <TransferAccountCard title={senderAccountTitle} accountNumber={senderAccountNumber} />
               <TransferAccountCard
-                title={`${receiverName} 계좌로`}
+                title={`${receiverName}로`}
                 accountNumber={sanitizedReceiverAccount}
               />
             </div>
 
             <div className="space-y-3">
               <h1 className="text-[1.9rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-                얼마를 이체하시겠어요?
+                {amountTitle}
               </h1>
               <p className="text-[1.05rem] font-bold text-[#b3aea4]">출금 가능 금액 - {availableAmount}</p>
             </div>
@@ -169,7 +196,7 @@ const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps)
 
         {step >= 3 ? (
           <section className="mt-8 space-y-5">
-            <TransferInfoRow label="받는 분 통장표기" value="홍길동" />
+            <TransferInfoRow label={receiverDisplayLabel} value={receiverDisplayValue} />
             <TransferInfoRow label="내 통장표기" value="김민수" />
 
             <PrimaryButton
@@ -177,7 +204,7 @@ const ChildTransferPage = ({ onBack, onTransferSubmit }: ChildTransferPageProps)
                 onTransferSubmit?.({
                   senderAccountTitle,
                   senderAccountNumber,
-                  receiverAccountTitle: `${receiverName} 계좌로`,
+                  receiverAccountTitle: `${receiverName}로`,
                   receiverAccountNumber: sanitizedReceiverAccount,
                   transferAmount: `${Number(sanitizedAmount).toLocaleString('ko-KR')}원`,
                 })

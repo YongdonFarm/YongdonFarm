@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
 import CreditCard from '@/components/home/CreditCard';
 import MessageCard from '@/components/home/MessageCard';
 import SummaryAmountCard from '@/components/home/SummaryAmountCard';
 import scarecrowNormalIcon from '@/assets/icons/scarecrow-normal.png';
-import { childHomeTabs } from '@/constants/navigation';
+import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildHomePageProps {
   childName: string;
@@ -19,10 +20,24 @@ const ChildHomePage = ({
   onAccountHistoryClick,
   onTransferClick,
   onRepaymentClick,
+  onExit,
 }: ChildHomePageProps) => {
+  const tabItems = useMemo(
+    () =>
+      createChildHomeTabs({
+        activeKey: 'home',
+        onTabClick: (key) => {
+          if (key === 'store') {
+            onExit?.();
+          }
+        },
+      }),
+    [onExit]
+  );
+
   return (
     <div className="min-h-screen bg-transparent pb-28">
-      <TopBar title={`${childName}의 용돈팜`} subtitle="오늘도 차근차근 모으고, 알뜰하게 써봐요" />
+      <TopBar title={`${childName}의 농장`} subtitle="오늘도 차근차근 모으고, 알뜰하게 써봐요" />
 
       <main className="mt-8 space-y-6 px-5">
         <SummaryAmountCard
@@ -53,7 +68,7 @@ const ChildHomePage = ({
         />
       </main>
 
-      <BottomTabBar items={childHomeTabs} />
+      <BottomTabBar items={tabItems} />
     </div>
   );
 };

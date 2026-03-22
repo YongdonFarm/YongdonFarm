@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import BaseCard from '@/components/common/BaseCard';
 import PageHeader from '@/components/common/PageHeader';
 import PrimaryButton from '@/components/common/PrimaryButton';
@@ -14,13 +15,17 @@ interface ChildRepaymentPageProps {
   }) => void;
 }
 
+interface LoanRepaymentLocationState {
+  source?: 'granary-loan';
+  productId?: string;
+  productName?: string;
+}
+
 const senderAccountTitle = 'SSAFY 은행 계좌에서';
 const senderAccountNumber = '110785998256';
-const receiverAccountTitle = 'SSAFY 은행 계좌로';
 const receiverAccountNumber = '981025681234567';
 const availableAmount = '1,240,000원';
 const remainingRepaymentAmount = '40,000원';
-const receiverDisplayName = '홍길동';
 const senderDisplayName = '김민수';
 
 const AccountCard = ({ title, accountNumber }: { title: string; accountNumber: string }) => {
@@ -49,8 +54,25 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => {
 };
 
 const ChildRepaymentPage = ({ onBack, onRepaymentSubmit }: ChildRepaymentPageProps) => {
+  const location = useLocation();
+  const locationState = (location.state ?? {}) as LoanRepaymentLocationState;
+  const isLoanRepaymentFlow = locationState.source === 'granary-loan';
   const [repaymentAmount, setRepaymentAmount] = useState('');
   const sanitizedAmount = repaymentAmount.replace(/[^0-9]/g, '');
+
+  const receiverAccountTitle = useMemo(
+    () =>
+      isLoanRepaymentFlow
+        ? `${locationState.productName ?? '대출'} 상품으로`
+        : 'SSAFY 은행 계좌로',
+    [isLoanRepaymentFlow, locationState.productName]
+  );
+
+  const amountTitle = isLoanRepaymentFlow ? '얼마를 상환할까요?' : '얼마를 이체하시겠어요?';
+  const receiverDisplayLabel = isLoanRepaymentFlow ? '상환 상품 통장표기' : '받는 분 통장표기';
+  const receiverDisplayValue = isLoanRepaymentFlow
+    ? locationState.productName ?? '대출 상품'
+    : '홍길동';
 
   return (
     <div className="min-h-screen bg-transparent pb-10">
@@ -77,7 +99,7 @@ const ChildRepaymentPage = ({ onBack, onRepaymentSubmit }: ChildRepaymentPagePro
 
           <section className="space-y-3">
             <h1 className="text-[1.9rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-              얼마를 이체하시겠어요?
+              {amountTitle}
             </h1>
             <p className="text-[1.05rem] font-bold text-[#b3aea4]">출금 가능 금액 - {availableAmount}</p>
             <p className="text-[1.05rem] font-bold text-[#b3aea4]">
@@ -97,7 +119,7 @@ const ChildRepaymentPage = ({ onBack, onRepaymentSubmit }: ChildRepaymentPagePro
           </div>
 
           <section className="mt-8 space-y-5">
-            <InfoRow label="받는 분 통장표기" value={receiverDisplayName} />
+            <InfoRow label={receiverDisplayLabel} value={receiverDisplayValue} />
             <InfoRow label="내 통장표기" value={senderDisplayName} />
 
             <PrimaryButton
@@ -112,7 +134,7 @@ const ChildRepaymentPage = ({ onBack, onRepaymentSubmit }: ChildRepaymentPagePro
                 })
               }
             >
-              이체
+              {isLoanRepaymentFlow ? '상환하기' : '이체'}
             </PrimaryButton>
           </section>
         </section>
