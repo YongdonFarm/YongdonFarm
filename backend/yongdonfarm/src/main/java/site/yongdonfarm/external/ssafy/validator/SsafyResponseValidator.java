@@ -1,7 +1,7 @@
 package site.yongdonfarm.external.ssafy.validator;
 
 import org.springframework.stereotype.Component;
-import site.yongdonfarm.common.exception.ExternalApiException;
+import site.yongdonfarm.external.ssafy.exception.ExternalApiException;
 import site.yongdonfarm.external.ssafy.dto.response.SsafyHeaderResponse;
 
 @Component
