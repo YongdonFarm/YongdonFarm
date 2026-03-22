@@ -68,6 +68,10 @@ public enum SsafyApiSpec {
             "createDepositProduct",
                     "/edu/deposit/createDepositProduct"
     ),
+    INQUIRE_DEPOSIT_PRODUCTS(
+            "inquireDepositProducts",
+            "/edu/deposit/inquireDepositProducts"
+    ),
 
     TEMP("TEMP", "/temp");
 

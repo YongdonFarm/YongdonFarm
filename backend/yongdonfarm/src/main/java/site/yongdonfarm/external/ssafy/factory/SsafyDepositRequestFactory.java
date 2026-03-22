@@ -4,8 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.CreateDepositProductRequest;
+import site.yongdonfarm.external.ssafy.dto.request.deposit.InquireDepositProductsRequest;
 
-import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.CREATE_DEPOSIT_PRODUCT;
+import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
 
 @Component
 @RequiredArgsConstructor
@@ -32,6 +33,12 @@ public class SsafyDepositRequestFactory {
                 maxSubscriptionBalance,
                 interestRate,
                 rateDescription
+        );
+    }
+
+    public InquireDepositProductsRequest inquireDepositProducts() {
+        return new InquireDepositProductsRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_PRODUCTS)
         );
     }
 }
