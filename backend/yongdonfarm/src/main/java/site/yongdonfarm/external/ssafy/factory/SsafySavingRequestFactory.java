@@ -81,4 +81,14 @@ public class SsafySavingRequestFactory {
                 accountNo
         );
     }
+
+    public InquireSavingExpiryInterestRequest inquireSavingExpiryInterest(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireSavingExpiryInterestRequest(
+                ssafyCommonFactory.create(INQUIRE_SAVING_EXPIRY_INTEREST, userKey),
+                accountNo
+        );
+    }
 }
