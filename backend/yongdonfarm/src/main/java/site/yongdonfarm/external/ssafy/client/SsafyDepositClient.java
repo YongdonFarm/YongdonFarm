@@ -94,4 +94,14 @@ public class SsafyDepositClient extends SsafyHeaderClient {
                 InquireDepositEarlyTerminationInterestResponse.class
         );
     }
+
+    public DeleteDepositAccountResponse deleteDepositAccount(
+            DeleteDepositAccountRequest request
+    ) {
+        return postAndValidate(
+                DELETE_DEPOSIT_ACCOUNT,
+                request,
+                DeleteDepositAccountResponse.class
+        );
+    }
 }

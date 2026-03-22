@@ -100,4 +100,14 @@ public class SsafyDepositRequestFactory {
                 accountNo
         );
     }
+
+    public DeleteDepositAccountRequest deleteDepositAccount(
+            String userKey,
+            String accountNo
+    ) {
+        return new DeleteDepositAccountRequest(
+                ssafyCommonFactory.create(DELETE_DEPOSIT_ACCOUNT, userKey),
+                accountNo
+        );
+    }
 }

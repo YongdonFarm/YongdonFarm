@@ -96,6 +96,10 @@ public enum SsafyApiSpec {
             "inquireDepositEarlyTerminationInterest",
             "/edu/deposit/inquireDepositEarlyTerminationInterest"
     ),
+    DELETE_DEPOSIT_ACCOUNT(
+            "deleteDepositAccount",
+            "/edu/deposit/deleteDepositAccount"
+    ),
 
     TEMP("TEMP", "/temp");
 
