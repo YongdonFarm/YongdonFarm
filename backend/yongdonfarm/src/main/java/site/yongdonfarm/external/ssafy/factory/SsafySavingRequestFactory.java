@@ -101,4 +101,14 @@ public class SsafySavingRequestFactory {
                 accountNo
         );
     }
+
+    public DeleteSavingAccountRequest deleteSavingAccount(
+            String userKey,
+            String accountNo
+    ) {
+        return new DeleteSavingAccountRequest(
+                ssafyCommonFactory.create(DELETE_SAVING_ACCOUNT, userKey),
+                accountNo
+        );
+    }
 }

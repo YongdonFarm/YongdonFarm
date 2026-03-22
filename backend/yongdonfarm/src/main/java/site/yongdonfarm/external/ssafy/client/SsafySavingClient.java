@@ -99,4 +99,14 @@ public class SsafySavingClient extends SsafyHeaderClient {
                 InquireSavingEarlyTerminationInterestResponse.class
         );
     }
+
+    public DeleteSavingAccountResponse deleteSavingAccount(
+            DeleteSavingAccountRequest request
+    ) {
+        return postAndValidate(
+                DELETE_SAVING_ACCOUNT,
+                request,
+                DeleteSavingAccountResponse.class
+        );
+    }
 }
