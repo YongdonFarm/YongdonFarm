@@ -6,14 +6,14 @@ import { type BottomTabItem } from '@/types/navigation';
 
 export const parentHomeTabs: BottomTabItem[] = [
   { key: 'home', label: '홈', icon: HomeIcon, active: true },
-  { key: 'wallet', label: '지갑', icon: WalletIcon },
-  { key: 'mission', label: '미션', icon: MedalIcon },
-  { key: 'store', label: '상점', icon: StoreIcon },
+  { key: 'wallet', label: '자녀의 대출', icon: WalletIcon },
+  { key: 'mission', label: '자녀의 일과', icon: MedalIcon },
+  { key: 'store', label: '자녀의 곳간', icon: StoreIcon },
 ];
 
 export const childHomeTabs: BottomTabItem[] = [
   { key: 'home', label: '홈', icon: HomeIcon, active: true },
-  { key: 'allowance', label: '용돈', icon: WalletIcon },
-  { key: 'review', label: '평가', icon: MedalIcon },
-  { key: 'store', label: '상점', icon: StoreIcon },
+  { key: 'allowance', label: '상품', icon: WalletIcon },
+  { key: 'review', label: '오늘의 일과', icon: MedalIcon },
+  { key: 'store', label: '나의 곳간', icon: StoreIcon },
 ];
