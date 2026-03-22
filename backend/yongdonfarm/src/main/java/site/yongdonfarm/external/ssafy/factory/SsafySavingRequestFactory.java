@@ -3,6 +3,7 @@ package site.yongdonfarm.external.ssafy.factory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
+import site.yongdonfarm.external.ssafy.dto.request.saving.CreateSavingAccountRequest;
 import site.yongdonfarm.external.ssafy.dto.request.saving.CreateSavingProductRequest;
 import site.yongdonfarm.external.ssafy.dto.request.saving.InquireSavingProductsRequest;
 
@@ -40,6 +41,20 @@ public class SsafySavingRequestFactory {
     public InquireSavingProductsRequest inquireSavingProducts() {
         return new InquireSavingProductsRequest(
                 ssafyCommonFactory.create(INQUIRE_SAVING_PRODUCTS)
+        );
+    }
+
+    public CreateSavingAccountRequest createSavingAccount(
+            String userKey,
+            String accountTypeUniqueNo,
+            String depositBalance,
+            String withdrawalAccountNo
+    ) {
+        return new CreateSavingAccountRequest(
+                ssafyCommonFactory.create(CREATE_SAVING_ACCOUNT, userKey),
+                accountTypeUniqueNo,
+                depositBalance,
+                withdrawalAccountNo
         );
     }
 }

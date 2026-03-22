@@ -110,6 +110,10 @@ public enum SsafyApiSpec {
             "inquireSavingsProducts",
             "/edu/savings/inquireSavingsProducts"
     ),
+    CREATE_SAVING_ACCOUNT(
+            "createAccount",
+            "/edu/savings/createAccount"
+    ),
 
     TEMP("TEMP", "/temp");
 
