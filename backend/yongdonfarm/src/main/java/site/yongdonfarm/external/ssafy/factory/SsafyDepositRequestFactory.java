@@ -80,4 +80,14 @@ public class SsafyDepositRequestFactory {
                 accountNo
         );
     }
+
+    public InquireDepositExpiryInterestRequest inquireDepositExpiryInterest(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireDepositExpiryInterestRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_EXPIRY_INTEREST, userKey),
+                accountNo
+        );
+    }
 }
