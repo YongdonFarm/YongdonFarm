@@ -61,7 +61,15 @@ public enum SsafyApiSpec {
     INQUIRE_TRANSACTION_HISTORY(
             "inquireTransactionHistory",
             "/edu/demandDeposit/inquireTransactionHistory"
-    );
+    ),
+
+    // Deposit
+    CREATE_DEPOSIT_PRODUCT(
+            "createDepositProduct",
+                    "/edu/deposit/createDepositProduct"
+    ),
+
+    TEMP("TEMP", "/temp");
 
     private final String apiName;
     private final String path;
