@@ -118,6 +118,10 @@ public enum SsafyApiSpec {
             "inquireAccountList",
             "/edu/savings/inquireAccountList"
     ),
+    INQUIRE_SAVING_ACCOUNT(
+            "inquireAccount",
+            "/edu/savings/inquireAccount"
+    ),
 
     TEMP("TEMP", "/temp");
 
