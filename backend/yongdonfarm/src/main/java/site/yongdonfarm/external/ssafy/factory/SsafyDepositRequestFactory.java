@@ -90,4 +90,14 @@ public class SsafyDepositRequestFactory {
                 accountNo
         );
     }
+
+    public InquireDepositEarlyTerminationInterestRequest inquireDepositEarlyTerminationInterest(
+            String userKey,
+            String accountNo
+    ) {
+        return new InquireDepositEarlyTerminationInterestRequest(
+                ssafyCommonFactory.create(INQUIRE_DEPOSIT_EARLY_TERMINATION_INTEREST, userKey),
+                accountNo
+        );
+    }
 }
