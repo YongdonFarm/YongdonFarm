@@ -7,6 +7,7 @@ public record SsafyBankProperties(
         String apiKey,
         String baseUrl,
         String institutionCode,
-        String fintechAppNo
+        String fintechAppNo,
+        String demandDepositUniqueNo
 ) {
 }
