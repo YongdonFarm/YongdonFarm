@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
 import site.yongdonfarm.external.ssafy.dto.request.saving.CreateSavingProductRequest;
+import site.yongdonfarm.external.ssafy.dto.request.saving.InquireSavingProductsRequest;
 
 import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
 
@@ -33,6 +34,12 @@ public class SsafySavingRequestFactory {
                 maxSubscriptionBalance,
                 interestRate,
                 rateDescription
+        );
+    }
+
+    public InquireSavingProductsRequest inquireSavingProducts() {
+        return new InquireSavingProductsRequest(
+                ssafyCommonFactory.create(INQUIRE_SAVING_PRODUCTS)
         );
     }
 }
