@@ -1,0 +1,38 @@
+package site.yongdonfarm.external.ssafy.factory;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import site.yongdonfarm.external.ssafy.config.SsafyBankProperties;
+import site.yongdonfarm.external.ssafy.dto.request.saving.CreateSavingProductRequest;
+
+import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
+
+@Component
+@RequiredArgsConstructor
+public class SsafySavingRequestFactory {
+
+    private final SsafyBankProperties properties;
+    private final SsafyCommonFactory ssafyCommonFactory;
+
+    public CreateSavingProductRequest createSavingProduct(
+            String accountName,
+            String accountDescription,
+            String subscriptionPeriod,
+            String minSubscriptionBalance,
+            String maxSubscriptionBalance,
+            String interestRate,
+            String rateDescription
+    ) {
+        return new CreateSavingProductRequest(
+                ssafyCommonFactory.create(CREATE_SAVING_PRODUCT),
+                properties.institutionCode(),
+                accountName,
+                accountDescription,
+                subscriptionPeriod,
+                minSubscriptionBalance,
+                maxSubscriptionBalance,
+                interestRate,
+                rateDescription
+        );
+    }
+}

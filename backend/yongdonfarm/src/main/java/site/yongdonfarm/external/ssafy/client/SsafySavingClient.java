@@ -1,0 +1,32 @@
+package site.yongdonfarm.external.ssafy.client;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import site.yongdonfarm.external.ssafy.dto.request.saving.CreateSavingProductRequest;
+import site.yongdonfarm.external.ssafy.dto.response.saving.CreateSavingProductResponse;
+import site.yongdonfarm.external.ssafy.validator.SsafyResponseValidator;
+
+import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
+
+@Component
+public class SsafySavingClient extends SsafyHeaderClient {
+
+    public SsafySavingClient(
+            RestClient ssafyRestClient,
+            ObjectMapper objectMapper,
+            SsafyResponseValidator validator
+    ) {
+        super(ssafyRestClient, objectMapper, validator);
+    }
+
+    public CreateSavingProductResponse createSavingProduct(
+            CreateSavingProductRequest request
+    ) {
+        return postAndValidate(
+                CREATE_SAVING_PRODUCT,
+                request,
+                CreateSavingProductResponse.class
+        );
+    }
+}

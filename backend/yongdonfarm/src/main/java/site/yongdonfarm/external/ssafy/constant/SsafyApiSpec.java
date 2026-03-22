@@ -101,6 +101,12 @@ public enum SsafyApiSpec {
             "/edu/deposit/deleteDepositAccount"
     ),
 
+    // Saving
+    CREATE_SAVING_PRODUCT(
+            "createProduct",
+            "/edu/savings/createProduct"
+    ),
+
     TEMP("TEMP", "/temp");
 
     private final String apiName;
