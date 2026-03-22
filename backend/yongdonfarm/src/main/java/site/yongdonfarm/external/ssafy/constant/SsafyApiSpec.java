@@ -114,6 +114,10 @@ public enum SsafyApiSpec {
             "createAccount",
             "/edu/savings/createAccount"
     ),
+    INQUIRE_SAVING_ACCOUNT_LIST(
+            "inquireAccountList",
+            "/edu/savings/inquireAccountList"
+    ),
 
     TEMP("TEMP", "/temp");
 
