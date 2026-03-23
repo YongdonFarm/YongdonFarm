@@ -27,6 +27,9 @@ public enum ErrorCode {
 
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
 
+    CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
+    INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
+    INVALID_PAGING_REQUEST(BAD_REQUEST, 7002, "유효하지 않은 페이지 요청입니다."),
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
     AI_RESPONSE_EMPTY(INTERNAL_SERVER_ERROR, 8001, "AI 응답이 비어 있습니다."),
