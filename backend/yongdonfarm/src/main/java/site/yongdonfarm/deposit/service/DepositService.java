@@ -5,6 +5,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.deposit.dto.response.DepositProductInfo;
+import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
+import site.yongdonfarm.deposit.dto.response.DepositProductResponse;
 import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
@@ -12,6 +15,7 @@ import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.deposit.repository.DepositRepository;
 
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +37,35 @@ public class DepositService {
                 deposit.getTerms(),
                 childDeposit.getCreatedAt().format(DATE_FORMATTER),
                 childDeposit.getSignImageUrl()
+        );
+    }
+
+    public DepositProductListResponse getDeposits(Long cursor, int size) {
+        List<DepositProductInfo> infos = depositRepository.findDepositProductInfos(cursor, size);
+
+        boolean hasNext = infos.size() > size;
+
+        if (hasNext) {
+            infos = infos.subList(0, size);
+        }
+
+        List<DepositProductResponse> productList = infos.stream()
+                .map(info -> new DepositProductResponse(
+                        info.productId(),
+                        info.name(),
+                        info.content(),
+                        info.minAmount().longValue(),
+                        info.maxAmount().longValue(),
+                        info.period(),
+                        info.rate()
+                ))
+                .toList();
+
+        return new DepositProductListResponse(
+                String.valueOf(depositRepository.count()),
+                String.valueOf(productList.size()),
+                hasNext,
+                productList
         );
     }
 }
