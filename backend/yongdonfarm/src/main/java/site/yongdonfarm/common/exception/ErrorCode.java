@@ -28,6 +28,9 @@ public enum ErrorCode {
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
 
+    DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
+    CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5001, "가입한 예금 정보를 찾을 수 없습니다."),
+
     CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
     INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
     INVALID_PAGING_REQUEST(BAD_REQUEST, 7002, "유효하지 않은 페이지 요청입니다."),

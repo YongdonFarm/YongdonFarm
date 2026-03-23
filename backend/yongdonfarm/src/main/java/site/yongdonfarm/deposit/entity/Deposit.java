@@ -50,7 +50,6 @@ public class Deposit extends BaseEntity {
     @Column(name = "min_credit_score", nullable = false)
     private Integer minCreditScore;
 
-    @Lob
     @Column(name = "terms", nullable = false, columnDefinition = "TEXT")
     private String terms;
 
