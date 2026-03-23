@@ -21,10 +21,13 @@ public abstract class SsafyClient {
 
     protected <T, R> R post(SsafyApiSpec apiSpec, T request, Class<R> responseType) {
         try {
-            log.info("SSAFY REQUEST [{}] : {}", 
-                    apiSpec.getApiName(),
-                    objectMapper.writeValueAsString(request)
-            );
+            try {
+                log.info("SSAFY REQUEST [{}] : {}",
+                        apiSpec.getApiName(),
+                        objectMapper.writeValueAsString(request));
+            } catch (JsonProcessingException e) {
+                log.warn("SSAFY REQUEST 로깅 실패 api={}", apiSpec.getApiName(), e);
+            }
 
             R response = ssafyRestClient.post()
                     .uri(apiSpec.getPath())
