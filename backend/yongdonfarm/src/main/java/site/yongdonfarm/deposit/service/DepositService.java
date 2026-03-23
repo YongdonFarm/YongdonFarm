@@ -5,10 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
-import site.yongdonfarm.deposit.dto.response.DepositProductInfo;
-import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
-import site.yongdonfarm.deposit.dto.response.DepositProductResponse;
-import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
+import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
@@ -67,5 +64,15 @@ public class DepositService {
                 hasNext,
                 productList
         );
+    }
+
+    public DepositProductDetailResponse getDepositProductDetail(Long productId) {
+        DepositProductDetailResponse response = depositRepository.findDepositProductDetail(productId);
+
+        if (response == null) {
+            throw new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND);
+        }
+
+        return response;
     }
 }
