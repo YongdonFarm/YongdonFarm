@@ -11,6 +11,7 @@ import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildGranaryPageProps {
   onHomeClick?: () => void;
+  onProductPageClick?: () => void;
   onProductClick?: (productId: string) => void;
 }
 
@@ -67,7 +68,7 @@ const ProductCard = ({
   </button>
 );
 
-const ChildGranaryPage = ({ onHomeClick, onProductClick }: ChildGranaryPageProps) => {
+const ChildGranaryPage = ({ onHomeClick, onProductPageClick, onProductClick }: ChildGranaryPageProps) => {
   const [selectedCategory, setSelectedCategory] = useState<GranaryCategory>('deposit');
   const sectionRefs = useRef<Record<GranaryCategory, HTMLElement | null>>({
     deposit: null,
@@ -110,6 +111,10 @@ const ChildGranaryPage = ({ onHomeClick, onProductClick }: ChildGranaryPageProps
     onTabClick: (key) => {
       if (key === 'home') {
         onHomeClick?.();
+      }
+
+      if (key === 'allowance') {
+        onProductPageClick?.();
       }
     },
   });
