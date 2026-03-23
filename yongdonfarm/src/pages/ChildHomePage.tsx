@@ -9,7 +9,8 @@ import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildHomePageProps {
   childName: string;
-  onExit?: () => void;
+  onProductPageClick?: () => void;
+  onStoreClick?: () => void;
   onAccountHistoryClick?: () => void;
   onTransferClick?: () => void;
   onRepaymentClick?: () => void;
@@ -20,19 +21,24 @@ const ChildHomePage = ({
   onAccountHistoryClick,
   onTransferClick,
   onRepaymentClick,
-  onExit,
+  onProductPageClick,
+  onStoreClick,
 }: ChildHomePageProps) => {
   const tabItems = useMemo(
     () =>
       createChildHomeTabs({
         activeKey: 'home',
         onTabClick: (key) => {
+          if (key === 'allowance') {
+            onProductPageClick?.();
+          }
+
           if (key === 'store') {
-            onExit?.();
+            onStoreClick?.();
           }
         },
       }),
-    [onExit]
+    [onProductPageClick, onStoreClick]
   );
 
   return (

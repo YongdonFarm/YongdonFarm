@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
+import ChildBankProductsPage from '@/pages/ChildBankProductsPage';
 import ChildGranaryPage from '@/pages/ChildGranaryPage';
 import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
 import ChildGranaryTermsPage from '@/pages/ChildGranaryTermsPage';
@@ -126,7 +127,22 @@ function App() {
               onAccountHistoryClick={() => navigate('/child/account-history')}
               onTransferClick={() => navigate('/child/transfer')}
               onRepaymentClick={() => navigate('/child/repayment')}
-              onExit={() => navigate('/child/store')}
+              onProductPageClick={() => navigate('/child/bank-products')}
+              onStoreClick={() => navigate('/child/store')}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/bank-products"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildBankProductsPage
+              onHomeClick={() => navigate('/child/home')}
+              onStoreClick={() => navigate('/child/store')}
             />
           ) : (
             <Navigate to={defaultPath} replace />
@@ -140,6 +156,7 @@ function App() {
           authRole === 'ROLE_CHILD' ? (
             <ChildGranaryPage
               onHomeClick={() => navigate('/child/home')}
+              onProductPageClick={() => navigate('/child/bank-products')}
               onProductClick={(productId) => navigate(`/child/store/${productId}`)}
             />
           ) : (
