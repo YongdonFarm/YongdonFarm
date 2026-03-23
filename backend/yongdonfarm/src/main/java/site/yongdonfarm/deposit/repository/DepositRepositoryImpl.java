@@ -4,6 +4,7 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import site.yongdonfarm.deposit.dto.response.DepositProductInfo;
+import site.yongdonfarm.deposit.entity.Deposit;
 
 import java.util.List;
 
@@ -33,5 +34,13 @@ public class DepositRepositoryImpl implements DepositRepositoryCustom {
     }
     private com.querydsl.core.types.dsl.BooleanExpression cursorLt(Long cursor) {
         return cursor == null ? null : deposit.id.lt(cursor);
+    }
+
+    @Override
+    public Deposit findDepositById(Long productId) {
+        return queryFactory
+                .selectFrom(deposit)
+                .where(deposit.id.eq(productId))
+                .fetchOne();
     }
 }

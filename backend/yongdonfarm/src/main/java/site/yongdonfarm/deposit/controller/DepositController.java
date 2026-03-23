@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.deposit.dto.response.DepositProductDetailResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
 import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
 import site.yongdonfarm.deposit.service.DepositService;
@@ -11,7 +12,7 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/deposit")
+@RequestMapping("/deposits")
 public class DepositController {
     private final DepositService depositService;
 
@@ -30,6 +31,14 @@ public class DepositController {
             @RequestParam(defaultValue = "4") int size
     ) {
         DepositProductListResponse response = depositService.getDeposits(cursor, size);
+        return ResponseBody.success(response);
+    }
+
+    @GetMapping("/products/{productId}")
+    public ResponseBody<DepositProductDetailResponse> getDepositProductDetail(
+            @PathVariable Long productId
+    ) {
+        DepositProductDetailResponse response = depositService.getDepositProductDetail(productId);
         return ResponseBody.success(response);
     }
 }

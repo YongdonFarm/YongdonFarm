@@ -5,10 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
-import site.yongdonfarm.deposit.dto.response.DepositProductInfo;
-import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
-import site.yongdonfarm.deposit.dto.response.DepositProductResponse;
-import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
+import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
@@ -66,6 +63,29 @@ public class DepositService {
                 String.valueOf(productList.size()),
                 hasNext,
                 productList
+        );
+    }
+
+    public DepositProductDetailResponse getDepositProductDetail(Long productId) {
+        Deposit deposit = depositRepository.findDepositById(productId);
+
+        if (deposit == null) {
+            throw new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND);
+        }
+
+        return new DepositProductDetailResponse(
+                deposit.getId(),
+                deposit.getName(),
+                deposit.getDescription(),
+                deposit.getRate(),
+                deposit.getPeriod(),
+                deposit.getMinAmount().longValue(),
+                deposit.getMaxAmount().longValue(),
+                deposit.getDepositFeat(),
+                deposit.getMinCreditScore(),
+                deposit.getContent(),
+                deposit.getInterestMethodDescription(),
+                deposit.getIncrease()
         );
     }
 }
