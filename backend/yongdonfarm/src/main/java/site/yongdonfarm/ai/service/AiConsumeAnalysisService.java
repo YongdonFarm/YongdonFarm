@@ -1,5 +1,7 @@
 package site.yongdonfarm.ai.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.codec.ServerSentEvent;
@@ -17,8 +19,10 @@ import site.yongdonfarm.ai.stream.AiStreamSession;
 import site.yongdonfarm.ai.stream.StreamState;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.external.ssafy.dto.response.demand_deposit.payload.InquireTransactionHistoryRec;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -28,11 +32,15 @@ public class AiConsumeAnalysisService {
     private final ChatClient chatClient;
     private final OpenAiPromptProperties openAiPromptProperties;
     private final AiChatCacheRepository aiChatCacheRepository;
+    private final ObjectMapper objectMapper;
 
-    public Flux<ServerSentEvent<AiChatSseEvent>> streamAnalyze(AuthenticatedUser auth, String transactionHistoryText) {
-        Long userId = auth.userId();
+    public Flux<ServerSentEvent<AiChatSseEvent>> streamAnalyze(
+            AuthenticatedUser auth,
+            List<InquireTransactionHistoryRec> transactions
+    ) {
+        final Long userId = auth.userId();
 
-        Optional<AiChatCache> cached = aiChatCacheRepository.findTodayCache(userId);
+        final Optional<AiChatCache> cached = aiChatCacheRepository.findTodayCache(userId);
         if (cached.isPresent()) {
             return Flux.just(
                     SseEventFactory.connected(),
@@ -40,7 +48,7 @@ public class AiConsumeAnalysisService {
             );
         }
 
-        Optional<AiChatLockToken> lockToken = aiChatCacheRepository.tryAcquireTodayLock(userId);
+        final Optional<AiChatLockToken> lockToken = aiChatCacheRepository.tryAcquireTodayLock(userId);
         if (lockToken.isEmpty()) {
             return Flux.just(
                     SseEventFactory.connected(),
@@ -48,13 +56,14 @@ public class AiConsumeAnalysisService {
             );
         }
 
-        String prompt = new AiPromptBuilder(openAiPromptProperties).build(transactionHistoryText);
-        StreamState state = new StreamState();
+        final String transactionHistoryText = toJson(transactions);
+        final String prompt = new AiPromptBuilder(openAiPromptProperties).build(transactionHistoryText);
+        final StreamState state = new StreamState();
 
-        AiStreamSession session = new AiStreamSession(chatClient, state);
-        AiStreamFinalizer finalizer = new AiStreamFinalizer(aiChatCacheRepository);
+        final AiStreamSession session = new AiStreamSession(chatClient, state);
+        final AiStreamFinalizer finalizer = new AiStreamFinalizer(aiChatCacheRepository);
 
-        Flux<ServerSentEvent<AiChatSseEvent>> safeFlux = session.stream(prompt)
+        final Flux<ServerSentEvent<AiChatSseEvent>> safeFlux = session.stream(prompt)
                 .concatWith(Flux.defer(() -> finalizer.complete(userId, state)))
                 .onErrorResume(this::handleStreamError)
                 .doFinally(signalType ->
@@ -68,6 +77,14 @@ public class AiConsumeAnalysisService {
                 ),
                 safeFlux
         );
+    }
+
+    private String toJson(List<InquireTransactionHistoryRec> transactions) {
+        try {
+            return objectMapper.writeValueAsString(transactions);
+        } catch (JsonProcessingException e) {
+            throw new GlobalException(ErrorCode.AI_PROMPT_SERIALIZATION_FAILED);
+        }
     }
 
     private Flux<ServerSentEvent<AiChatSseEvent>> handleStreamError(Throwable throwable) {
