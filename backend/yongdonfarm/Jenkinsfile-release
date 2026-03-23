@@ -82,7 +82,7 @@ pipeline {
                             cd ${REMOTE_APP_DIR}
                             docker compose -f ${REMOTE_COMPOSE_FILE} config > /dev/null
                             docker compose -f ${REMOTE_COMPOSE_FILE} pull
-                            docker compose -f ${REMOTE_COMPOSE_FILE} up -d --remove-orphans
+                            docker compose -f ${REMOTE_COMPOSE_FILE} up -d --force-recreate --no-deps
                             docker image prune -f
                         '
                     """
