@@ -8,8 +8,8 @@ import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.credit.dto.response.CreditEventInfo;
 import site.yongdonfarm.credit.dto.response.CreditHistoryListResponse;
 import site.yongdonfarm.credit.dto.response.CreditHistoryResponse;
-import site.yongdonfarm.credit.entity.ChangeType;
 import site.yongdonfarm.credit.entity.CreditScore;
+import site.yongdonfarm.credit.entity.EventStatus;
 import site.yongdonfarm.credit.entity.EventType;
 import site.yongdonfarm.credit.repository.CreditScoreRepository;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
@@ -163,8 +163,7 @@ public class CreditService {
         String description = buildDescription(creditScore, savingInfoMap, depositInfoMap, loanInfoMap);
         Integer afterScore = calculateAfterScore(
                 creditScore.getBeforeScore(),
-                creditScore.getScoreDelta(),
-                creditScore.getChangeType()
+                creditScore.getScoreDelta()
         );
 
         return new CreditHistoryResponse(
@@ -192,19 +191,13 @@ public class CreditService {
             case LOAN -> loanInfoMap.get(creditScore.getEventId());
         };
 
-        if (info == null) {
-            return eventType.defaultDescription();
-        }
-
-        return info.productName() + " " + eventType.convertStatus(info.statusText());
+        EventStatus eventStatus = EventStatus.valueOf(info.statusText());
+        return info.productName() + " " + eventStatus.getLabel();
     }
 
 
-    private Integer calculateAfterScore(Integer beforeScore, Integer scoreDelta, ChangeType changeType) {
-        return switch (changeType) {
-            case INCREASE -> beforeScore + scoreDelta;
-            case DECREASE -> beforeScore + scoreDelta;
-        };
+    private Integer calculateAfterScore(Integer beforeScore, Integer scoreDelta) {
+        return beforeScore + scoreDelta;
     }
 }
 
