@@ -63,7 +63,8 @@ public class SecurityConfig {
         config.setAllowedOrigins(List.of(
                 "http://localhost:3000",
                 "https://local.yongdonfarm.site:3000",
-                "https://www.yongdonfarm.site"
+                "https://www.yongdonfarm.site",
+                "https://www.yongdonfarm.site:5173"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Cookie", "X-Requested-With", "Accept"));
