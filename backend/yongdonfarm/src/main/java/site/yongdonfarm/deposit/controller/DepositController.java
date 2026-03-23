@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.deposit.dto.response.DepositProductDetailResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
+import site.yongdonfarm.deposit.dto.response.DepositProductTermsResponse;
 import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
 import site.yongdonfarm.deposit.service.DepositService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -39,6 +40,14 @@ public class DepositController {
             @PathVariable Long productId
     ) {
         DepositProductDetailResponse response = depositService.getDepositProductDetail(productId);
+        return ResponseBody.success(response);
+    }
+
+    @GetMapping("/products/{productId}/terms")
+    public ResponseBody<DepositProductTermsResponse> getDepositProductTerms(
+            @PathVariable Long productId
+    ) {
+        DepositProductTermsResponse response = depositService.getDepositProductTerms(productId);
         return ResponseBody.success(response);
     }
 }
