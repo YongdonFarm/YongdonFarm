@@ -18,6 +18,7 @@ import site.yongdonfarm.saving.repository.ChildSavingRepository;
 import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.repository.UserRepository;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ import java.util.stream.Collectors;
 public class CreditService {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+    private static final DateTimeFormatter CURSOR_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private final UserRepository userRepository;
     private final CreditScoreRepository creditScoreRepository;
@@ -38,19 +40,20 @@ public class CreditService {
     private final ChildDepositRepository childDepositRepository;
     private final ChildLoanRepository childLoanRepository;
 
-    public CreditHistoryListResponse getCreditHistories(Long childId, int page, int size) {
-        if (page < 0 || size <= 0) {
+    public CreditHistoryListResponse getCreditHistories(Long childId, String cursorCreatedAt, Long cursorId, int size) {
+        if (size <= 0) {
             throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
         }
 
         User child = userRepository.findById(childId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
 
-        int offset = page * size;
+        LocalDateTime parsedCursorCreatedAt = parseCursorCreatedAt(cursorCreatedAt);
 
-        List<CreditScore> fetched = creditScoreRepository.findCreditScoresByChildId(
+        List<CreditScore> fetched = creditScoreRepository.findCreditScoresByChildWithCursor(
                 child.getId(),
-                offset,
+                parsedCursorCreatedAt,
+                cursorId,
                 size + 1
         );
 
@@ -82,8 +85,33 @@ public class CreditService {
         List<CreditHistoryResponse> histories = creditScores.stream()
                 .map(creditScore -> toResponse(creditScore, savingInfoMap, depositInfoMap, loanInfoMap))
                 .toList();
+        String nextCursorCreatedAt = null;
+        Long nextCursorValueId = null;
 
-        return new CreditHistoryListResponse(histories, hasNext);
+        if (hasNext && !creditScores.isEmpty()) {
+            CreditScore last = creditScores.get(creditScores.size() - 1);
+            nextCursorCreatedAt = last.getCreatedAt().format(CURSOR_FORMATTER);
+            nextCursorValueId = last.getId();
+        }
+
+        return new CreditHistoryListResponse(
+                histories,
+                hasNext,
+                nextCursorCreatedAt,
+                nextCursorValueId
+        );
+    }
+
+    private LocalDateTime parseCursorCreatedAt(String cursorCreatedAt) {
+        if (cursorCreatedAt == null || cursorCreatedAt.isBlank()) {
+            return null;
+        }
+
+        try {
+            return LocalDateTime.parse(cursorCreatedAt, CURSOR_FORMATTER);
+        } catch (Exception e) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
     }
 
     private List<Long> extractEventIds(List<CreditScore> creditScores, EventType eventType) {
@@ -124,67 +152,26 @@ public class CreditService {
             Map<Long, CreditEventInfo> depositInfoMap,
             Map<Long, CreditEventInfo> loanInfoMap
     ) {
-        CreditEventInfo info = switch (creditScore.getEventType()) {
+        EventType eventType = creditScore.getEventType();
+
+        CreditEventInfo info = switch (eventType) {
             case SAVING -> savingInfoMap.get(creditScore.getEventId());
             case DEPOSIT -> depositInfoMap.get(creditScore.getEventId());
             case LOAN -> loanInfoMap.get(creditScore.getEventId());
         };
 
         if (info == null) {
-            return getDefaultDescription(creditScore.getEventType());
+            return eventType.defaultDescription();
         }
 
-        return info.productName() + " " + convertStatusText(creditScore.getEventType(), info.statusText());
+        return info.productName() + " " + eventType.convertStatus(info.statusText());
     }
 
-    private String getDefaultDescription(EventType eventType) {
-        return switch (eventType) {
-            case SAVING -> "적금 이벤트";
-            case DEPOSIT -> "예금 이벤트";
-            case LOAN -> "대출 이벤트";
-        };
-    }
 
     private Integer calculateAfterScore(Integer beforeScore, Integer scoreDelta, ChangeType changeType) {
         return switch (changeType) {
             case INCREASE -> beforeScore + scoreDelta;
-            case DECREASE -> beforeScore - scoreDelta;
-        };
-    }
-
-    private String convertStatusText(EventType eventType, String statusText) {
-        return switch (eventType) {
-            case SAVING -> convertSavingStatusText(statusText);
-            case DEPOSIT -> convertDepositStatusText(statusText);
-            case LOAN -> convertLoanStatusText(statusText);
-        };
-    }
-
-    private String convertSavingStatusText(String statusText) {
-        return switch (statusText) {
-            case "ACTIVE" -> "적금 가입";
-            case "COMPLETE" -> "적금 만기";
-            case "TERMINATED" -> "적금 중도해지";
-            default -> throw new GlobalException(ErrorCode.INVALID_CREDIT_STATUS);
-        };
-    }
-
-    private String convertDepositStatusText(String statusText) {
-        return switch (statusText) {
-            case "ACTIVE" -> "예금 가입";
-            case "COMPLETE" -> "예금 만기";
-            case "TERMINATED" -> "예금 중도해지";
-            default -> throw new GlobalException(ErrorCode.INVALID_CREDIT_STATUS);
-        };
-    }
-
-    private String convertLoanStatusText(String statusText) {
-        return switch (statusText) {
-            case "WAIT" -> "대출 신청";
-            case "ACTIVE" -> "대출 실행";
-            case "OVERDUE" -> "대출 연체";
-            case "COMPLETE" -> "대출 상환 완료";
-            default -> throw new GlobalException(ErrorCode.INVALID_CREDIT_STATUS);
+            case DECREASE -> beforeScore + scoreDelta;
         };
     }
 }

@@ -20,20 +20,22 @@ public class CreditController {
     @GetMapping("/credit")
     public ResponseBody<CreditHistoryListResponse> getCreditHistories(
             @AuthenticationPrincipal AuthenticatedUser user,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String cursorCreatedAt,
+            @RequestParam(required = false) Long cursorId,
             @RequestParam(defaultValue = "30") int size
     ){
-        CreditHistoryListResponse response = creditService.getCreditHistories(user.userId(), page, size);
+        CreditHistoryListResponse response = creditService.getCreditHistories(user.userId(), cursorCreatedAt, cursorId, size);
         return ResponseBody.success(response);
     }
 
     @GetMapping("/parent/children/{childId}/credit")
     public ResponseBody<CreditHistoryListResponse> getChildCreditHistories(
             @PathVariable Long childId,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String cursorCreatedAt,
+            @RequestParam(required = false) Long cursorId,
             @RequestParam(defaultValue = "30") int size
     ){
-        CreditHistoryListResponse response = creditService.getCreditHistories(childId, page, size);
+        CreditHistoryListResponse response = creditService.getCreditHistories(childId, cursorCreatedAt, cursorId, size);
         return ResponseBody.success(response);
     }
 }
