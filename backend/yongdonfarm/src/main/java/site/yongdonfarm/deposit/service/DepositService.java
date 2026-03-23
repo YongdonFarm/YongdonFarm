@@ -88,4 +88,17 @@ public class DepositService {
                 deposit.getIncrease()
         );
     }
+
+    public DepositProductTermsResponse getDepositProductTerms(Long productId) {
+        Deposit deposit = depositRepository.findDepositById(productId);
+
+        if (deposit == null) {
+            throw new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND);
+        }
+
+        return new DepositProductTermsResponse(
+                deposit.getId(),
+                deposit.getTerms()
+        );
+    }
 }
