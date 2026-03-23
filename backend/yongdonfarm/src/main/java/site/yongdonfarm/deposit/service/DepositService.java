@@ -67,12 +67,25 @@ public class DepositService {
     }
 
     public DepositProductDetailResponse getDepositProductDetail(Long productId) {
-        DepositProductDetailResponse response = depositRepository.findDepositProductDetail(productId);
+        Deposit deposit = depositRepository.findDepositById(productId);
 
-        if (response == null) {
+        if (deposit == null) {
             throw new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND);
         }
 
-        return response;
+        return new DepositProductDetailResponse(
+                deposit.getId(),
+                deposit.getName(),
+                deposit.getDescription(),
+                deposit.getRate(),
+                deposit.getPeriod(),
+                deposit.getMinAmount().longValue(),
+                deposit.getMaxAmount().longValue(),
+                deposit.getDepositFeat(),
+                deposit.getMinCreditScore(),
+                deposit.getContent(),
+                deposit.getInterestMethodDescription(),
+                deposit.getIncrease()
+        );
     }
 }
