@@ -62,9 +62,7 @@ pipeline {
                     usernameVariable: 'DOCKER_USERNAME',
                     passwordVariable: 'DOCKER_PASSWORD'
                 )]) {
-                    sh '''
-                        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-                    '''
+                    sh 'echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin'
                 }
             }
         }
@@ -80,10 +78,24 @@ pipeline {
                 sshagent(['ec2-ssh-key']) {
                     sh """
                         ssh -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} '
-                            cd ${REMOTE_APP_DIR} &&
-                            docker compose -f ${REMOTE_COMPOSE_FILE} pull &&
-                            docker compose -f ${REMOTE_COMPOSE_FILE} up -d &&
+                            set -e
+                            cd ${REMOTE_APP_DIR}
+                            docker compose -f ${REMOTE_COMPOSE_FILE} config > /dev/null
+                            docker compose -f ${REMOTE_COMPOSE_FILE} pull
+                            docker compose -f ${REMOTE_COMPOSE_FILE} up -d --remove-orphans
                             docker image prune -f
+                        '
+                    """
+                }
+            }
+        }
+
+        stage('Check Remote Container Logs') {
+            steps {
+                sshagent(['ec2-ssh-key']) {
+                    sh """
+                        ssh -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} '
+                            docker logs yongdonfarm-backend --tail 100 || true
                         '
                     """
                 }
