@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
@@ -15,6 +15,7 @@ import DepositHistoryPage from '@/pages/DepositHistoryPage';
 import LandingPage from '@/pages/LandingPage';
 import ParentHomePage from '@/pages/ParentHomePage';
 import RoleSelectPage from '@/pages/RoleSelectPage';
+import { getKakaoAuthorizationUrl } from '@/api/auth';
 import { mockCookieAuthState, type MockCookieRole } from '@/mocks/auth';
 
 const getDefaultPathByRole = (role: MockCookieRole) => {
@@ -29,6 +30,12 @@ function App() {
   const location = useLocation();
   const [authRole, setAuthRole] = useState<MockCookieRole>(mockCookieAuthState.role);
   const [selectedChildName, setSelectedChildName] = useState<string>(mockCookieAuthState.childName);
+
+  useEffect(() => {
+    if (authRole === null && location.pathname === '/setup/pin') {
+      setAuthRole('ROLE_GUEST');
+    }
+  }, [authRole, location.pathname]);
 
   const defaultPath = useMemo(() => getDefaultPathByRole(authRole), [authRole]);
 
@@ -51,8 +58,7 @@ function App() {
           authRole === null ? (
             <LandingPage
               onKakaoLogin={() => {
-                setAuthRole('ROLE_GUEST');
-                navigate('/setup/pin');
+                window.location.assign(getKakaoAuthorizationUrl());
               }}
             />
           ) : (
@@ -64,7 +70,7 @@ function App() {
       <Route
         path="/setup/pin"
         element={
-          authRole === 'ROLE_GUEST' ? (
+          authRole === null || authRole === 'ROLE_GUEST' ? (
             <RoleSelectPage initialStep="pin" onPinComplete={() => navigate('/role')} />
           ) : (
             <Navigate to={defaultPath} replace />
