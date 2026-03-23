@@ -30,12 +30,13 @@ public class CreditController {
 
     @GetMapping("/parent/children/{childId}/credit")
     public ResponseBody<CreditHistoryListResponse> getChildCreditHistories(
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long childId,
             @RequestParam(required = false) String cursorCreatedAt,
             @RequestParam(required = false) Long cursorId,
             @RequestParam(defaultValue = "30") int size
     ){
-        CreditHistoryListResponse response = creditService.getCreditHistories(childId, cursorCreatedAt, cursorId, size);
+        CreditHistoryListResponse response = creditService.getChildCreditHistories(user.userId(), childId, cursorCreatedAt, cursorId, size);
         return ResponseBody.success(response);
     }
 }

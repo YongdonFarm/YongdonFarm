@@ -15,7 +15,9 @@ import site.yongdonfarm.credit.repository.CreditScoreRepository;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.loan.repository.ChildLoanRepository;
 import site.yongdonfarm.saving.repository.ChildSavingRepository;
+import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
 
 import java.time.LocalDateTime;
@@ -35,12 +37,42 @@ public class CreditService {
     private static final DateTimeFormatter CURSOR_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private final UserRepository userRepository;
+    private final ChildRepository childRepository;
     private final CreditScoreRepository creditScoreRepository;
     private final ChildSavingRepository childSavingRepository;
     private final ChildDepositRepository childDepositRepository;
     private final ChildLoanRepository childLoanRepository;
 
-    public CreditHistoryListResponse getCreditHistories(Long childId, String cursorCreatedAt, Long cursorId, int size) {
+    public CreditHistoryListResponse getCreditHistories(
+            Long childId,
+            String cursorCreatedAt,
+            Long cursorId,
+            int size
+    ) {
+        return getCreditHistoriesInternal(childId, cursorCreatedAt, cursorId, size);
+    }
+
+    public CreditHistoryListResponse getChildCreditHistories(
+            Long parentUserId,
+            Long childId,
+            String cursorCreatedAt,
+            Long cursorId,
+            int size
+    ) {
+        validateParentOwnsChild(parentUserId, childId);
+        return getCreditHistoriesInternal(childId, cursorCreatedAt, cursorId, size);
+    }
+
+    private void validateParentOwnsChild(Long parentUserId, Long childId) {
+        Child child = childRepository.findById(childId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        if (child.getParent() == null || !child.getParent().getId().equals(parentUserId)) {
+            throw new GlobalException(ErrorCode.ACCESS_DENIED);
+        }
+    }
+
+    public CreditHistoryListResponse getCreditHistoriesInternal(Long childId, String cursorCreatedAt, Long cursorId, int size) {
         if (size <= 0) {
             throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
         }
