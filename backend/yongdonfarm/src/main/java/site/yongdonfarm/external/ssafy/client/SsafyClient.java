@@ -10,7 +10,9 @@ import site.yongdonfarm.external.ssafy.dto.response.SsafyErrorResponse;
 import site.yongdonfarm.external.ssafy.exception.ExternalApiException;
 import site.yongdonfarm.external.ssafy.constant.SsafyApiSpec;
 import site.yongdonfarm.external.ssafy.exception.SsafyExternalErrorCode;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 public abstract class SsafyClient {
 
@@ -19,6 +21,11 @@ public abstract class SsafyClient {
 
     protected <T, R> R post(SsafyApiSpec apiSpec, T request, Class<R> responseType) {
         try {
+            log.info("SSAFY REQUEST [{}] : {}", 
+                    apiSpec.getApiName(),
+                    objectMapper.writeValueAsString(request)
+            );
+
             R response = ssafyRestClient.post()
                     .uri(apiSpec.getPath())
                     .body(request)
