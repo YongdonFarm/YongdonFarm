@@ -33,6 +33,9 @@ public class ChildLoan extends BaseEntity {
     @JoinColumn(name = "child_id", nullable = false)
     private User child;
 
+    @Column(name = "name", nullable = false)
+    private String name;
+
     @Column(name = "principal_amount", nullable = false)
     private Long principalAmount;
 
@@ -53,12 +56,13 @@ public class ChildLoan extends BaseEntity {
     private String signImageUrl;
 
     @Builder(access = PRIVATE)
-    private ChildLoan(User parent, User child,
+    private ChildLoan(User parent, User child, String name,
                       Long principalAmount, Integer rate,
                       Long remainingAmount, LoanStatus status,
                       LocalDateTime joinedAt, String signImageUrl) {
         this.parent = parent;
         this.child = child;
+        this.name = name;
         this.principalAmount = principalAmount;
         this.rate = rate;
         this.remainingAmount = remainingAmount;
@@ -68,11 +72,13 @@ public class ChildLoan extends BaseEntity {
     }
 
     public static ChildLoan createChildLoan(User parent, User child,
+                                           String name,
                                            Long principalAmount, Integer rate,
                                            String signImageUrl) {
         return ChildLoan.builder()
                 .parent(parent)
                 .child(child)
+                .name(name)
                 .principalAmount(principalAmount)
                 .rate(rate)
                 .remainingAmount(principalAmount)
