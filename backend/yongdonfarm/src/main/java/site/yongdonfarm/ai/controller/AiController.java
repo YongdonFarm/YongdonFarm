@@ -10,7 +10,7 @@ import reactor.core.publisher.Flux;
 import site.yongdonfarm.ai.factory.SseEventFactory;
 import site.yongdonfarm.ai.sse.event.AiChatSseEvent;
 import site.yongdonfarm.ai.service.AiConsumeAnalysisService;
-import site.yongdonfarm.ai.service.TransactionHistoryService;
+import site.yongdonfarm.demand_deposit.service.DemandDepositTransactionHistoryService;
 import site.yongdonfarm.external.ssafy.dto.response.demand_deposit.payload.InquireTransactionHistoryRec;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
@@ -22,7 +22,7 @@ import java.util.List;
 public class AiController {
 
     private final AiConsumeAnalysisService analysisService;
-    private final TransactionHistoryService transactionHistoryService;
+    private final DemandDepositTransactionHistoryService demandDepositTransactionHistoryService;
 
     public static final String NO_TRANSACTION_HISTORY =
             "최근 거래내역이 없습니다.";
@@ -32,7 +32,7 @@ public class AiController {
             @AuthenticationPrincipal AuthenticatedUser auth
     ) {
         final List<InquireTransactionHistoryRec> transactions =
-                transactionHistoryService.getRecentTransactions(auth);
+                demandDepositTransactionHistoryService.getRecentTransactions(auth);
 
         if (transactions.isEmpty()) {
             return Flux.just(
