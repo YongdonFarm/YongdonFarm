@@ -27,6 +27,9 @@ public enum ErrorCode {
 
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
+    INVALID_TRANSFER_ACCOUNT(BAD_REQUEST, 2002, "출금 계좌와 입금 계좌는 같을 수 없습니다."),
+    FORBIDDEN_ACCOUNT_ACCESS(FORBIDDEN, 2003, "해당 출금 계좌에 대한 접근 권한이 없습니다."),
+
 
     DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
     CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5001, "가입한 예금 정보를 찾을 수 없습니다."),
