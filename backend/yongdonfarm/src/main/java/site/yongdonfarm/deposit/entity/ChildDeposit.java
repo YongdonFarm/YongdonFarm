@@ -81,4 +81,8 @@ public class ChildDeposit extends BaseEntity {
                 .signImageUrl(signImageUrl)
                 .build();
     }
+
+    public void updateRewardItem(String rewardItem) {
+        this.rewardItem = rewardItem;
+    }
 }
