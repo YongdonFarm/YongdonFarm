@@ -1,9 +1,11 @@
 package site.yongdonfarm.deposit.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.DepositProductDetailResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductTermsResponse;
@@ -16,6 +18,15 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/deposits")
 public class DepositController {
     private final DepositService depositService;
+
+    @PostMapping
+    public ResponseBody<Void> createDeposit(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody CreateDepositRequest request
+    ) {
+        depositService.createDeposit(user.userId(), request);
+        return ResponseBody.success(null);
+    }
 
     @GetMapping("/terms/{depositId}")
     public ResponseBody<DepositTermsResponse> getDepositTerms(
