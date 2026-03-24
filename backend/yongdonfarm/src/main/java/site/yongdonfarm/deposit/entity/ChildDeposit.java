@@ -85,4 +85,7 @@ public class ChildDeposit extends BaseEntity {
     public void updateRewardItem(String rewardItem) {
         this.rewardItem = rewardItem;
     }
+    public void deleteRewardItem(){
+        this.rewardItem = null;
+    }
 }
