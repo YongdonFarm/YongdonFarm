@@ -4,4 +4,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import site.yongdonfarm.user.entity.Child;
 
 public interface ChildRepository extends JpaRepository<Child, Long>, ChildRepositoryCustom{
+    boolean existsByIdAndParent_Id(Long childId, Long parentId);
 }
