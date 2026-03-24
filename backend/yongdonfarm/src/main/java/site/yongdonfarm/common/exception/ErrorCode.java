@@ -44,6 +44,10 @@ public enum ErrorCode {
 
     SAVING_NOT_FOUND(NOT_FOUND, 6000, "적금 상품을 찾을 수 없습니다."),
     CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6001, "가입한 적금 정보를 찾을 수 없습니다."),
+    SAVING_PRODUCT_MATCH_NOT_FOUND(NOT_FOUND, 6002, "매칭되는 외부 적금 상품을 찾을 수 없습니다."),
+    DUPLICATE_ACTIVE_SAVING(CONFLICT, 6003, "이미 가입한 적금 상품입니다."),
+    ACTIVE_CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6004, "활성 상태의 가입 적금 정보를 찾을 수 없습니다."),
+    SAVING_ACCOUNT_NOT_FOUND(NOT_FOUND, 6005, "가입한 적금 계좌를 찾을 수 없습니다."),
 
     CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
     INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
