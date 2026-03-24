@@ -8,6 +8,7 @@ import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
+import site.yongdonfarm.parent.dto.request.GranaryRewardDeleteRequest;
 import site.yongdonfarm.parent.dto.request.GranaryRewardUpdateRequest;
 import site.yongdonfarm.saving.entity.ChildSaving;
 import site.yongdonfarm.saving.repository.ChildSavingRepository;
@@ -35,6 +36,23 @@ public class GranaryService {
         }
         throw new GlobalException(ErrorCode.INVALID_GRANARY_TYPE);
     }
+
+    public void deleteGranaryReward(Long parentUserId, Long childId, GranaryRewardDeleteRequest request) {
+        validateParentOwnsChild(parentUserId, childId);
+
+        if (request.granaryType().isDeposit()) {
+            deleteDepositReward(childId, request.granaryId());
+            return;
+        }
+
+        if (request.granaryType().isSaving()) {
+            deleteSavingReward(childId, request.granaryId());
+            return;
+        }
+
+        throw new GlobalException(ErrorCode.INVALID_GRANARY_TYPE);
+    }
+
     private void validateParentOwnsChild(Long parentUserId, Long childId) {
         Child child = childRepository.findById(childId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
@@ -58,6 +76,22 @@ public class GranaryService {
 
         validateSavingOwnership(childId, childSaving);
         childSaving.updateRewardItem(reward);
+    }
+
+    private void deleteDepositReward(Long childId, Long granaryId) {
+        ChildDeposit childDeposit = childDepositRepository.findById(granaryId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_DEPOSIT_NOT_FOUND));
+
+        validateDepositOwnership(childId, childDeposit);
+        childDeposit.deleteRewardItem();
+    }
+
+    private void deleteSavingReward(Long childId, Long granaryId) {
+        ChildSaving childSaving = childSavingRepository.findById(granaryId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_SAVING_NOT_FOUND));
+
+        validateSavingOwnership(childId, childSaving);
+        childSaving.deleteRewardItem();
     }
 
     private void validateDepositOwnership(Long childId, ChildDeposit childDeposit) {

@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.parent.dto.request.GranaryRewardDeleteRequest;
 import site.yongdonfarm.parent.dto.request.GranaryRewardUpdateRequest;
 import site.yongdonfarm.parent.service.GranaryService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -23,6 +24,16 @@ public class GranaryController {
             @Valid @RequestBody GranaryRewardUpdateRequest request
     ) {
         granaryService.updateGranaryReward(user.userId(), childId, request);
+        return ResponseBody.success(null);
+    }
+
+    @DeleteMapping("/children/{childId}/granary/rewards")
+    public ResponseBody<Void> deleteGranaryReward(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @Valid @RequestBody GranaryRewardDeleteRequest request
+    ) {
+        granaryService.deleteGranaryReward(user.userId(), childId, request);
         return ResponseBody.success(null);
     }
 }
