@@ -88,7 +88,7 @@ public class SavingsService {
                 saving.getId(),
                 startDate,
                 endDate,
-                Math.toIntExact(request.initialAmount()),
+                request.initialAmount(),
                 null,
                 request.signImageUrl()
         );

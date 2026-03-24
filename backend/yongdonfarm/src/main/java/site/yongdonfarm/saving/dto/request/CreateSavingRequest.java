@@ -10,7 +10,7 @@ public record CreateSavingRequest(
 
         @NotNull(message = "initialAmount는 필수입니다.")
         @Min(value = 1, message = "initialAmount는 1원 이상이어야 합니다.")
-        Long initialAmount,
+        Integer initialAmount,
 
         @NotBlank(message = "signImageUrl은 필수입니다.")
         String signImageUrl
