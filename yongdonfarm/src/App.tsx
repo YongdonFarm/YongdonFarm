@@ -2,20 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
+import ChildBankProductDetailPage from '@/pages/ChildBankProductDetailPage';
+import ChildBankProductTermsPage from '@/pages/ChildBankProductTermsPage';
 import ChildBankProductsPage from '@/pages/ChildBankProductsPage';
 import ChildGranaryPage from '@/pages/ChildGranaryPage';
 import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
 import ChildGranaryTermsPage from '@/pages/ChildGranaryTermsPage';
 import ChildHomePage from '@/pages/ChildHomePage';
 import ChildRepaymentPage from '@/pages/ChildRepaymentPage';
+import ChildSelectPage from '@/pages/ChildSelectPage';
 import ChildTransferAuthPage from '@/pages/ChildTransferAuthPage';
 import ChildTransferPage from '@/pages/ChildTransferPage';
-import ChildSelectPage from '@/pages/ChildSelectPage';
 import DepositHistoryPage from '@/pages/DepositHistoryPage';
 import LandingPage from '@/pages/LandingPage';
 import ParentHomePage from '@/pages/ParentHomePage';
 import RoleSelectPage from '@/pages/RoleSelectPage';
-import { getKakaoAuthorizationUrl } from '@/api/auth';
+import { getKakaoAuthorizationUrl, submitUserPin } from '@/api/auth';
 import { mockCookieAuthState, type MockCookieRole } from '@/mocks/auth';
 
 const getDefaultPathByRole = (role: MockCookieRole) => {
@@ -57,6 +59,7 @@ function App() {
         element={
           authRole === null ? (
             <LandingPage
+              kakaoLoginUrl={getKakaoAuthorizationUrl()}
               onKakaoLogin={() => {
                 window.location.assign(getKakaoAuthorizationUrl());
               }}
@@ -71,7 +74,13 @@ function App() {
         path="/setup/pin"
         element={
           authRole === null || authRole === 'ROLE_GUEST' ? (
-            <RoleSelectPage initialStep="pin" onPinComplete={() => navigate('/role')} />
+            <RoleSelectPage
+              initialStep="pin"
+              onPinComplete={async (pin) => {
+                await submitUserPin(pin);
+                navigate('/role');
+              }}
+            />
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -149,6 +158,35 @@ function App() {
             <ChildBankProductsPage
               onHomeClick={() => navigate('/child/home')}
               onStoreClick={() => navigate('/child/store')}
+              onProductClick={(productId) => navigate(`/child/bank-products/${productId}`)}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/bank-products/:productId"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildBankProductDetailPage
+              onBack={() => navigate('/child/bank-products')}
+              onTermsClick={(productId) => navigate(`/child/bank-products/${productId}/terms`)}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/bank-products/:productId/terms"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildBankProductTermsPage
+              onBack={() => navigate(-1)}
+              onAgree={(productId) => navigate(`/child/bank-products/${productId}`)}
             />
           ) : (
             <Navigate to={defaultPath} replace />

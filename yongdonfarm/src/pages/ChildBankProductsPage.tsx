@@ -16,6 +16,7 @@ interface ChildBankProductsPageProps {
   onHomeClick?: () => void;
   onStoreClick?: () => void;
   onLoanApplyClick?: () => void;
+  onProductClick?: (productId: string) => void;
 }
 
 const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
@@ -24,6 +25,7 @@ const ChildBankProductsPage = ({
   onHomeClick,
   onStoreClick,
   onLoanApplyClick,
+  onProductClick,
 }: ChildBankProductsPageProps) => {
   const [selectedCategory, setSelectedCategory] = useState<GranaryCategory>('deposit');
   const [isDepositExpanded, setIsDepositExpanded] = useState(false);
@@ -128,7 +130,7 @@ const ChildBankProductsPage = ({
 
           <div className="space-y-3">
             {visibleDepositOffers.map((offer) => (
-              <ProductOfferCard key={offer.id} {...offer} />
+              <ProductOfferCard key={offer.id} {...offer} onClick={() => onProductClick?.(offer.id)} />
             ))}
           </div>
 
@@ -152,7 +154,7 @@ const ChildBankProductsPage = ({
 
           <div className="space-y-3">
             {visibleSavingOffers.map((offer) => (
-              <ProductOfferCard key={offer.id} {...offer} />
+              <ProductOfferCard key={offer.id} {...offer} onClick={() => onProductClick?.(offer.id)} />
             ))}
           </div>
 
