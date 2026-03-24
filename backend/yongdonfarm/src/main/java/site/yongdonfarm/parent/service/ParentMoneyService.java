@@ -1,4 +1,4 @@
-package site.yongdonfarm.user.service;
+package site.yongdonfarm.parent.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

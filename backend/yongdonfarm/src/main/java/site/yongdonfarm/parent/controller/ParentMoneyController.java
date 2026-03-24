@@ -1,4 +1,4 @@
-package site.yongdonfarm.user.controller;
+package site.yongdonfarm.parent.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +8,7 @@ import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.user.dto.request.ChildAllowanceResponse;
 import site.yongdonfarm.user.dto.request.SetChildAllowanceRequest;
-import site.yongdonfarm.user.service.ParentMoneyService;
+import site.yongdonfarm.parent.service.ParentMoneyService;
 
 @RestController
 @RequiredArgsConstructor
