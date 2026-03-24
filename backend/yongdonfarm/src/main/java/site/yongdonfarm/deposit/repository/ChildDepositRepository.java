@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface ChildDepositRepository extends JpaRepository<ChildDeposit, Long>, ChildDepositRepositoryCustom {
     Optional<ChildDeposit> findByChildIdAndDepositId(Long childId, Long depositId);
     boolean existsByChildIdAndDepositIdAndStatus(Long childId, Long depositId, DepositStatus status);
+    Optional<ChildDeposit> findByChildIdAndDepositIdAndStatus(Long childId, Long depositId, DepositStatus status);
 }
