@@ -3,6 +3,9 @@ package site.yongdonfarm.parent.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.common.exception.ErrorCode;
+import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.parent.dto.response.ParentChildDetailResponse;
 import site.yongdonfarm.parent.dto.response.ParentChildInfoResponse;
 import site.yongdonfarm.parent.dto.response.ParentMeResponse;
 import site.yongdonfarm.user.entity.User;
@@ -27,6 +30,19 @@ public class ParentQueryService {
                 parent.getProfileImageUrl(),
                 children
         );
+    }
+
+    public ParentChildDetailResponse getParentChildDetail(Long parentId, Long childId) {
+        validateParentChild(parentId, childId);
+
+        return childRepository.findParentChildDetailByChildId(childId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+    }
+
+    private void validateParentChild(Long parentId, Long childId) {
+        if (!childRepository.existsByIdAndParent_Id(childId, parentId)) {
+            throw new GlobalException(ErrorCode.CHILD_NOT_FOUND);
+        }
     }
 
     private String extractNickname(String email) {
