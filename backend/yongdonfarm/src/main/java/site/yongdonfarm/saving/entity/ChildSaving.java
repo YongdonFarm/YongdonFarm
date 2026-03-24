@@ -85,4 +85,5 @@ public class ChildSaving extends BaseEntity {
     public void updateRewardItem(String rewardItem) {
         this.rewardItem = rewardItem;
     }
+    public void deleteRewardItem(){this.rewardItem = null;}
 }
