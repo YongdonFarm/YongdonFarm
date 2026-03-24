@@ -5,12 +5,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
+import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
+import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.deposit.repository.DepositRepository;
+import site.yongdonfarm.external.ssafy.client.SsafyDepositClient;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.CreateDepositAccountResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositProductsResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositProductsRec;
+import site.yongdonfarm.external.ssafy.factory.SsafyDepositRequestFactory;
+import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.UserRepository;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -19,9 +30,63 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class DepositService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+    private static final DateTimeFormatter SSAFY_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
+
 
     private final DepositRepository depositRepository;
     private final ChildDepositRepository childDepositRepository;
+    private final UserRepository userRepository;
+    private final DemandDepositReader demandDepositReader;
+    private final SsafyDepositClient ssafyDepositClient;
+    private final SsafyDepositRequestFactory ssafyDepositRequestFactory;
+
+
+    @Transactional
+    public void createDeposit(Long userId, CreateDepositRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Deposit deposit = depositRepository.findById(request.productId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
+
+        InquireDepositProductsResponse productsResponse =
+                ssafyDepositClient.inquireDepositProducts(
+                        ssafyDepositRequestFactory.inquireDepositProducts()
+                );
+
+        InquireDepositProductsRec matchedProduct = productsResponse.rec().stream()
+                .filter(product -> deposit.getName().equals(product.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_PRODUCT_MATCH_NOT_FOUND));
+
+        DemandDepositInfo demandDepositInfo = demandDepositReader.read(user.getUserKey());
+
+        CreateDepositAccountResponse createResponse =
+                ssafyDepositClient.createDepositAccount(
+                        ssafyDepositRequestFactory.createDepositAccount(
+                                user.getUserKey(),
+                                demandDepositInfo.accountNumber(),
+                                matchedProduct.accountTypeUniqueNo(),
+                                String.valueOf(request.initialAmount())
+                        )
+                );
+
+        LocalDate startDate = LocalDate.parse(createResponse.rec().accountCreateDate(), SSAFY_DATE_FORMATTER);
+        LocalDate endDate = LocalDate.parse(createResponse.rec().accountExpiryDate(), SSAFY_DATE_FORMATTER);
+
+        ChildDeposit childDeposit = ChildDeposit.createChildDeposit(
+                user,
+                deposit.getId(),
+                startDate,
+                endDate,
+                request.initialAmount().intValue(),
+                null,
+                request.signImageUrl()
+        );
+
+        childDepositRepository.save(childDeposit);
+    }
+
 
     public DepositTermsResponse getDepositTerms(Long userId, Long depositId) {
         Deposit deposit = depositRepository.findById(depositId)
