@@ -7,6 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import site.yongdonfarm.common.entity.BaseEntity;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import static jakarta.persistence.FetchType.LAZY;
 
 @Entity
@@ -33,22 +36,34 @@ public class Child extends BaseEntity {
     @Column(name = "payment_day", nullable = false)
     private Integer paymentDay;
 
+    @Column(name = "allowance_set", nullable = false)
+    private boolean allowanceSet;
+
     @Column(name = "credit_score", nullable = false)
     private Integer creditScore;
 
-    @Column(name = "review_score", nullable = false)
-    private Integer reviewScore;
+    @Column(name = "review_score", nullable = false, precision = 2, scale = 1)
+    private BigDecimal reviewScore;
 
     @Column(name = "loan_rate", nullable = false)
     private Integer loanRate;
 
     @Builder(access = AccessLevel.PRIVATE)
-    private Child(User childUser, User parent, Long amount, Integer paymentDay,
-                  Integer creditScore, Integer reviewScore, Integer loanRate) {
+    private Child(
+            User childUser,
+            User parent,
+            Long amount,
+            Integer paymentDay,
+            boolean allowanceSet,
+            Integer creditScore,
+            BigDecimal reviewScore,
+            Integer loanRate
+    ) {
         this.childUser = childUser;
         this.parent = parent;
         this.amount = amount;
         this.paymentDay = paymentDay;
+        this.allowanceSet = allowanceSet;
         this.creditScore = creditScore;
         this.reviewScore = reviewScore;
         this.loanRate = loanRate;
@@ -60,13 +75,24 @@ public class Child extends BaseEntity {
                 .parent(null)
                 .amount(0L)
                 .paymentDay(1)
+                .allowanceSet(false)
                 .creditScore(500)
-                .reviewScore(3)
+                .reviewScore(BigDecimal.valueOf(0.0))
                 .loanRate(0)
                 .build();
     }
 
     public void connectParent(User parent) {
         this.parent = parent;
+    }
+
+    public void setAllowance(Long amount, Integer paymentDay) {
+        this.amount = amount;
+        this.paymentDay = paymentDay;
+        this.allowanceSet = true;
+    }
+
+    public void updateReviewScore(BigDecimal reviewScore) {
+        this.reviewScore = reviewScore.setScale(1, RoundingMode.HALF_UP);
     }
 }
