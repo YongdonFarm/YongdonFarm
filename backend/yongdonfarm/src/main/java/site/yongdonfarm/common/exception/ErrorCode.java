@@ -29,6 +29,8 @@ public enum ErrorCode {
     IMAGE_FILE_SIZE_EXCEEDED(BAD_REQUEST, 1016, "이미지 파일 크기 제한을 초과했습니다."),
     IMAGE_EXTENSION_MISMATCH(BAD_REQUEST, 1017, "contentType과 확장자가 일치하지 않습니다."),
 
+    ALLOWANCE_NOT_SET(BAD_REQUEST, 1018, "정기 용돈이 설정되지 않았습니다."),
+
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
     INVALID_TRANSFER_ACCOUNT(BAD_REQUEST, 2002, "출금 계좌와 입금 계좌는 같을 수 없습니다."),
