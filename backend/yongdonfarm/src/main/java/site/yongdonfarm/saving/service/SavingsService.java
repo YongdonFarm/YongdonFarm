@@ -10,23 +10,28 @@ import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.external.ssafy.client.SsafySavingClient;
 import site.yongdonfarm.external.ssafy.dto.response.saving.CreateSavingAccountResponse;
 import site.yongdonfarm.external.ssafy.dto.response.saving.InquireSavingAccountListResponse;
+import site.yongdonfarm.external.ssafy.dto.response.saving.InquireSavingPaymentResponse;
 import site.yongdonfarm.external.ssafy.dto.response.saving.InquireSavingProductsResponse;
 import site.yongdonfarm.external.ssafy.dto.response.saving.payload.InquireSavingAccountListRec;
+import site.yongdonfarm.external.ssafy.dto.response.saving.payload.InquireSavingPaymentRec;
 import site.yongdonfarm.external.ssafy.dto.response.saving.payload.InquireSavingProductsRec;
+import site.yongdonfarm.external.ssafy.dto.response.saving.payload.SavingPaymentInfo;
 import site.yongdonfarm.external.ssafy.factory.SsafySavingRequestFactory;
 import site.yongdonfarm.saving.dto.request.CreateSavingRequest;
+import site.yongdonfarm.saving.dto.request.SearchSavingTransactionRequest;
 import site.yongdonfarm.saving.dto.request.TerminateSavingRequest;
 import site.yongdonfarm.saving.dto.response.*;
-import site.yongdonfarm.saving.entity.ChildSaving;
-import site.yongdonfarm.saving.entity.Saving;
-import site.yongdonfarm.saving.entity.SavingStatus;
+import site.yongdonfarm.saving.entity.*;
 import site.yongdonfarm.saving.repository.ChildSavingRepository;
 import site.yongdonfarm.saving.repository.SavingRepository;
 import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.repository.UserRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -35,6 +40,7 @@ import java.util.List;
 public class SavingsService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
     private static final DateTimeFormatter SSAFY_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TRADE_AT_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final SavingRepository savingRepository;
     private final ChildSavingRepository childSavingRepository;
@@ -42,6 +48,140 @@ public class SavingsService {
     private final DemandDepositReader demandDepositReader;
     private final SsafySavingClient ssafySavingClient;
     private final SsafySavingRequestFactory ssafySavingRequestFactory;
+
+    private List<SavingTransactionItemResponse> mapSavingTransactions(
+            InquireSavingPaymentRec rec,
+            LocalDate dateFrom,
+            LocalDate dateTo
+    ) {
+        if (rec == null || rec.paymentInfo() == null || rec.paymentInfo().isEmpty()) {
+            return List.of();
+        }
+
+        List<SavingPaymentInfo> sortedPaymentInfos = rec.paymentInfo().stream()
+                .filter(paymentInfo -> isWithinDateRange(paymentInfo, dateFrom, dateTo))
+                .sorted(Comparator.comparing(this::parseTradeAt))
+                .toList();
+
+        List<SavingTransactionItemResponse> transactions = new ArrayList<>();
+        long runningBalance = 0L;
+        long transactionId = 1L;
+
+        for (SavingPaymentInfo paymentInfo : sortedPaymentInfos) {
+            long amount = parseAmount(paymentInfo);
+            runningBalance += amount;
+
+            transactions.add(new SavingTransactionItemResponse(
+                    transactionId++,
+                    parseTradeAt(paymentInfo),
+                    amount,
+                    runningBalance,
+                    buildDescription(paymentInfo)
+            ));
+        }
+
+        return transactions;
+    }
+
+    private boolean isWithinDateRange(
+            SavingPaymentInfo paymentInfo,
+            LocalDate dateFrom,
+            LocalDate dateTo
+    ) {
+        LocalDate paymentDate = LocalDate.parse(paymentInfo.paymentDate(), SSAFY_DATE_FORMATTER);
+        return !paymentDate.isBefore(dateFrom) && !paymentDate.isAfter(dateTo);
+    }
+
+    private LocalDateTime parseTradeAt(SavingPaymentInfo paymentInfo) {
+        return LocalDateTime.parse(
+                paymentInfo.paymentDate() + paymentInfo.paymentTime(),
+                TRADE_AT_FORMATTER
+        );
+    }
+
+    private long parseAmount(SavingPaymentInfo paymentInfo) {
+        return Long.parseLong(paymentInfo.paymentBalance());
+    }
+
+    private String buildDescription(SavingPaymentInfo paymentInfo) {
+        if (paymentInfo.failureReason() != null && !paymentInfo.failureReason().isBlank()) {
+            return "(적금) : 출금(" + paymentInfo.failureReason() + ")";
+        }
+        return "(적금) : 입금";
+    }
+
+    private void validateDateRange(LocalDate dateFrom, LocalDate dateTo) {
+        if (dateFrom.isAfter(dateTo)) {
+            throw new GlobalException(ErrorCode.INVALID_DATE_RANGE);
+        }
+    }
+
+    public SearchSavingTransactionResponse searchSavingTransactions(
+            Long userId,
+            Long savingId,
+            SearchSavingTransactionRequest request
+    ) {
+        validateDateRange(request.dateFrom(), request.dateTo());
+
+        User user = getUser(userId);
+        Saving saving = getSaving(savingId);
+        InquireSavingAccountListRec matchedAccount = getMatchedSavingAccount(user.getUserKey(), saving.getName());
+
+        List<SavingTransactionItemResponse> transactions = getSavingTransactions(
+                user.getUserKey(),
+                matchedAccount.accountNo(),
+                saving.getName(),
+                request
+        );
+
+        return new SearchSavingTransactionResponse(
+                matchedAccount.accountNo(),
+                transactions
+        );
+    }
+
+    private User getUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+    }
+
+    private Saving getSaving(Long savingId) {
+        return savingRepository.findById(savingId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_NOT_FOUND));
+    }
+
+    private InquireSavingAccountListRec getMatchedSavingAccount(String userKey, String savingName) {
+        InquireSavingAccountListResponse response = ssafySavingClient.inquireSavingAccountList(
+                ssafySavingRequestFactory.inquireSavingAccountList(userKey)
+        );
+
+        return response.rec().list().stream()
+                .filter(account -> savingName.equals(account.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_ACCOUNT_NOT_FOUND));
+    }
+
+    private List<SavingTransactionItemResponse> getSavingTransactions(
+            String userKey,
+            String accountNo,
+            String savingName,
+            SearchSavingTransactionRequest request
+    ) {
+        InquireSavingPaymentResponse response = ssafySavingClient.inquireSavingPayment(
+                ssafySavingRequestFactory.inquireSavingPayment(userKey, accountNo)
+        );
+
+        SavingTransactionType transactionType = SavingTransactionType.from(request.type());
+        SavingTransactionSort transactionSort = SavingTransactionSort.from(request.sort());
+
+        List<SavingTransactionItemResponse> transactions = response.rec().stream()
+                .filter(rec -> savingName.equals(rec.accountName()))
+                .findFirst()
+                .map(rec -> mapSavingTransactions(rec, request.dateFrom(), request.dateTo()))
+                .orElse(List.of());
+
+        return transactionSort.sort(transactionType.filter(transactions));
+    }
 
     @Transactional
     public void terminateSaving(Long userId, TerminateSavingRequest request) {
