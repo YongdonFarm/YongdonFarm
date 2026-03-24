@@ -3,5 +3,8 @@ package site.yongdonfarm.saving.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import site.yongdonfarm.saving.entity.ChildSaving;
 
+import java.util.Optional;
+
 public interface ChildSavingRepository extends JpaRepository<ChildSaving, Long>, ChildSavingRepositoryCustom {
+    Optional<ChildSaving> findByChildIdAndSavingId(Long childId, Long savingId);
 }
