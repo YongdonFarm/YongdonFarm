@@ -8,6 +8,6 @@ import java.util.Optional;
 
 public interface ChildSavingRepository extends JpaRepository<ChildSaving, Long>, ChildSavingRepositoryCustom {
     Optional<ChildSaving> findByChildIdAndSavingId(Long childId, Long savingId);
-
+    Optional<ChildSaving> findByChildIdAndSavingIdAndStatus(Long childId, Long savingId, SavingStatus status);
     boolean existsByChildIdAndSavingIdAndStatus(Long childId, Long savingId, SavingStatus status);
 }
