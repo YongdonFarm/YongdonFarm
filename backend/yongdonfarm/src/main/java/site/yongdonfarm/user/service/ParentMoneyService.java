@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.user.dto.request.ChildAllowanceResponse;
+import site.yongdonfarm.user.dto.request.SetChildAllowanceRequest;
 import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.repository.ChildRepository;
 
@@ -28,5 +29,21 @@ public class ParentMoneyService {
                 child.getAmount(),
                 child.getPaymentDay()
         );
+    }
+
+    @Transactional
+    public void setAllowance(Long parentId, Long childId, SetChildAllowanceRequest request) {
+        Child child = childRepository.findByIdAndParentId(childId, parentId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        validatePaymentDay(request.paymentDay());
+
+        child.setAllowance(request.amount(), request.paymentDay());
+    }
+
+    private void validatePaymentDay(Integer paymentDay) {
+        if (paymentDay < 1 || paymentDay > 28) {
+            throw new GlobalException(ErrorCode.INVALID_PAYMENT_DAY);
+        }
     }
 }
