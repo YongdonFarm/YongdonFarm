@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
+import site.yongdonfarm.deposit.dto.request.TerminateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.DepositProductDetailResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
 import site.yongdonfarm.deposit.dto.response.DepositProductTermsResponse;
@@ -18,6 +19,15 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/deposits")
 public class DepositController {
     private final DepositService depositService;
+
+    @PostMapping("/terminate")
+    public ResponseBody<Void> terminateDeposit(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody TerminateDepositRequest request
+    ) {
+        depositService.terminateDeposit(user.userId(), request);
+        return ResponseBody.success(null);
+    }
 
     @PostMapping
     public ResponseBody<Void> createDeposit(

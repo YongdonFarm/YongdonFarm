@@ -8,6 +8,7 @@ import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
+import site.yongdonfarm.deposit.dto.request.TerminateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
@@ -16,7 +17,9 @@ import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.deposit.repository.DepositRepository;
 import site.yongdonfarm.external.ssafy.client.SsafyDepositClient;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.CreateDepositAccountResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositInfoListResponse;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositProductsResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.DepositInfo;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositProductsRec;
 import site.yongdonfarm.external.ssafy.factory.SsafyDepositRequestFactory;
 import site.yongdonfarm.user.entity.User;
@@ -40,6 +43,41 @@ public class DepositService {
     private final DemandDepositReader demandDepositReader;
     private final SsafyDepositClient ssafyDepositClient;
     private final SsafyDepositRequestFactory ssafyDepositRequestFactory;
+
+    @Transactional
+    public void terminateDeposit(Long userId, TerminateDepositRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Deposit deposit = depositRepository.findById(request.productId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
+
+        InquireDepositInfoListResponse depositInfoListResponse =
+                ssafyDepositClient.inquireDepositInfoList(
+                        ssafyDepositRequestFactory.inquireDepositInfoList(user.getUserKey())
+                );
+
+        DepositInfo matchedDepositAccount = depositInfoListResponse.rec().list().stream()
+                .filter(account -> deposit.getName().equals(account.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_ACCOUNT_NOT_FOUND));
+
+        ssafyDepositClient.deleteDepositAccount(
+                ssafyDepositRequestFactory.deleteDepositAccount(
+                        user.getUserKey(),
+                        matchedDepositAccount.accountNo()
+                )
+        );
+
+        ChildDeposit childDeposit = childDepositRepository.findByChildIdAndDepositIdAndStatus(
+                        user.getId(),
+                        deposit.getId(),
+                        DepositStatus.ACTIVE
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.ACTIVE_CHILD_DEPOSIT_NOT_FOUND));
+
+        childDeposit.terminate();
+    }
 
 
     @Transactional

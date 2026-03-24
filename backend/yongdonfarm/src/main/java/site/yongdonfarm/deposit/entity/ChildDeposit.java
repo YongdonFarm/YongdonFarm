@@ -88,4 +88,8 @@ public class ChildDeposit extends BaseEntity {
     public void deleteRewardItem(){
         this.rewardItem = null;
     }
+
+    public void terminate(){
+        this.status = DepositStatus.TERMINATED;
+    }
 }
