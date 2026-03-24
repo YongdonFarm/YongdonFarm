@@ -1,4 +1,4 @@
-package site.yongdonfarm.user.dto.request;
+package site.yongdonfarm.parent.dto.request;
 
 public record ChildAllowanceResponse(
         Long amount,
