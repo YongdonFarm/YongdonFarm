@@ -11,6 +11,7 @@ import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
+import site.yongdonfarm.deposit.entity.DepositStatus;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.deposit.repository.DepositRepository;
 import site.yongdonfarm.external.ssafy.client.SsafyDepositClient;
@@ -49,6 +50,16 @@ public class DepositService {
         Deposit deposit = depositRepository.findById(request.productId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
 
+        boolean alreadyJoined = childDepositRepository.existsByChildIdAndDepositIdAndStatus(
+                user.getId(),
+                deposit.getId(),
+                DepositStatus.ACTIVE
+        );
+
+        if (alreadyJoined) {
+            throw new GlobalException(ErrorCode.DUPLICATE_ACTIVE_DEPOSIT);
+        }
+
         InquireDepositProductsResponse productsResponse =
                 ssafyDepositClient.inquireDepositProducts(
                         ssafyDepositRequestFactory.inquireDepositProducts()
@@ -79,7 +90,7 @@ public class DepositService {
                 deposit.getId(),
                 startDate,
                 endDate,
-                request.initialAmount().intValue(),
+                Math.toIntExact(request.initialAmount()),
                 null,
                 request.signImageUrl()
         );
