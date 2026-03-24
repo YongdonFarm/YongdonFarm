@@ -1,9 +1,11 @@
 package site.yongdonfarm.saving.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.saving.dto.request.CreateSavingRequest;
 import site.yongdonfarm.saving.dto.response.SavingProductDetailResponse;
 import site.yongdonfarm.saving.dto.response.SavingProductListResponse;
 import site.yongdonfarm.saving.dto.response.SavingProductTermsResponse;
@@ -16,6 +18,15 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/savings")
 public class SavingsController {
     private final SavingsService savingsService;
+
+    @PostMapping
+    public ResponseBody<Void> createSaving(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody CreateSavingRequest request
+    ) {
+        savingsService.createSaving(user.userId(), request);
+        return ResponseBody.success(null);
+    }
 
     @GetMapping("/terms/{savingId}")
     public ResponseBody<SavingTermsResponse> getSavingTerms(
