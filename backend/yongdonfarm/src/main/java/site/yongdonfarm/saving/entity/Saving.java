@@ -33,8 +33,8 @@ public class Saving extends BaseEntity {
     @Column(name = "rate", nullable = false)
     private Integer rate;
 
-    @Column(name = "deposit_feat", nullable = false)
-    private String depositFeat;
+    @Column(name = "saving_feat", nullable = false)
+    private String savingFeat;
 
     @Column(name = "min_amount", nullable = false)
     private Integer minAmount;
@@ -65,7 +65,7 @@ public class Saving extends BaseEntity {
 
     @Builder(access = PRIVATE)
     private Saving(String savingProductId, String name, String description,
-                   Integer rate, String depositFeat,
+                   Integer rate, String savingFeat,
                    Integer minAmount, Integer maxAmount,
                    String content, Integer period,
                    Integer minCreditScore, String terms,
@@ -75,7 +75,7 @@ public class Saving extends BaseEntity {
         this.name = name;
         this.description = description;
         this.rate = rate;
-        this.depositFeat = depositFeat;
+        this.savingFeat = savingFeat;
         this.minAmount = minAmount;
         this.maxAmount = maxAmount;
         this.content = content;
@@ -88,7 +88,7 @@ public class Saving extends BaseEntity {
     }
 
     public static Saving createSaving(String savingProductId, String name, String description,
-                                Integer rate, String depositFeat,
+                                Integer rate, String savingFeat,
                                 Integer minAmount, Integer maxAmount,
                                 String content, Integer period,
                                 Integer minCreditScore, String terms,
@@ -100,7 +100,7 @@ public class Saving extends BaseEntity {
                 .name(name)
                 .description(description)
                 .rate(rate)
-                .depositFeat(depositFeat)
+                .savingFeat(savingFeat)
                 .minAmount(minAmount)
                 .maxAmount(maxAmount)
                 .content(content)
