@@ -33,6 +33,8 @@ public enum ErrorCode {
 
     DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
     CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5001, "가입한 예금 정보를 찾을 수 없습니다."),
+    SAVING_NOT_FOUND(NOT_FOUND, 6000, "적금 상품을 찾을 수 없습니다."),
+    CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6001, "가입한 적금 정보를 찾을 수 없습니다."),
 
     CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
     INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
