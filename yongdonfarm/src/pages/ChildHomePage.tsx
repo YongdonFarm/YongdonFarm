@@ -11,6 +11,7 @@ interface ChildHomePageProps {
   childName: string;
   onProductPageClick?: () => void;
   onStoreClick?: () => void;
+  onQuestClick?: () => void;
   onAccountHistoryClick?: () => void;
   onTransferClick?: () => void;
   onRepaymentClick?: () => void;
@@ -23,22 +24,19 @@ const ChildHomePage = ({
   onRepaymentClick,
   onProductPageClick,
   onStoreClick,
+  onQuestClick,
 }: ChildHomePageProps) => {
   const tabItems = useMemo(
     () =>
       createChildHomeTabs({
         activeKey: 'home',
         onTabClick: (key) => {
-          if (key === 'allowance') {
-            onProductPageClick?.();
-          }
-
-          if (key === 'store') {
-            onStoreClick?.();
-          }
+          if (key === 'allowance') onProductPageClick?.();
+          if (key === 'quest') onQuestClick?.();
+          if (key === 'store') onStoreClick?.();
         },
       }),
-    [onProductPageClick, onStoreClick]
+    [onProductPageClick, onQuestClick, onStoreClick]
   );
 
   return (
@@ -48,24 +46,24 @@ const ChildHomePage = ({
       <main className="mt-8 space-y-6 px-5">
         <SummaryAmountCard
           title="자유 입출금"
-          subtitle="내 계좌 SSAFY 은행 1002-861-758034"
+          subtitle="SSAFY 은행 1002-861-758034"
           amount="10,000원"
           actions={[
-            { label: '계좌 상세내역 보기', onClick: onAccountHistoryClick },
+            { label: '거래 내역 보기', onClick: onAccountHistoryClick },
             { label: '이체하기', onClick: onTransferClick },
           ]}
         />
 
         <SummaryAmountCard
-          title="상환 금액"
+          title="대출 총액"
           amount="45,000원"
           actions={[{ label: '상환하기', onClick: onRepaymentClick }]}
         />
 
-        <CreditCard title="이번 달 신용 점수" score={500} rankLabel="보통 등급" />
+        <CreditCard title="나의 신용 점수" score={500} rankLabel="성실한 새싹 농부" />
 
         <MessageCard
-          message={`오늘도 계획적으로 소비해봐요.\n이번 주 사용 금액: 15,000원 / 이번 달 사용 금액: 38,000원\n남은 예산을 확인하고 필요한 곳에만 써보세요.`}
+          message={`${childName}님, 오늘도 계획적으로 잘하고 있어요.\n이번 달 저축 금액: 15,000원 / 이번 달 사용 금액: 38,000원\n조금만 더 아끼면 목표에 더 빨리 가까워질 수 있어요.`}
           icon={
             <div className="rounded-[28px] bg-[#efe5b8] p-3">
               <img src={scarecrowNormalIcon} alt="허수아비" className="h-16 w-16 object-contain" />

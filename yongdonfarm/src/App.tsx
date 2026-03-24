@@ -9,6 +9,7 @@ import ChildGranaryPage from '@/pages/ChildGranaryPage';
 import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
 import ChildGranaryTermsPage from '@/pages/ChildGranaryTermsPage';
 import ChildHomePage from '@/pages/ChildHomePage';
+import ChildQuestPage from '@/pages/ChildQuestPage';
 import ChildRepaymentPage from '@/pages/ChildRepaymentPage';
 import ChildSelectPage from '@/pages/ChildSelectPage';
 import ChildTransferAuthPage from '@/pages/ChildTransferAuthPage';
@@ -143,6 +144,23 @@ function App() {
               onTransferClick={() => navigate('/child/transfer')}
               onRepaymentClick={() => navigate('/child/repayment')}
               onProductPageClick={() => navigate('/child/bank-products')}
+              onQuestClick={() => navigate('/child/quest')}
+              onStoreClick={() => navigate('/child/store')}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/quest"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildQuestPage
+              reviewScore={3.4}
+              onHomeClick={() => navigate('/child/home')}
+              onProductPageClick={() => navigate('/child/bank-products')}
               onStoreClick={() => navigate('/child/store')}
             />
           ) : (
@@ -158,6 +176,7 @@ function App() {
             <ChildBankProductsPage
               onHomeClick={() => navigate('/child/home')}
               onStoreClick={() => navigate('/child/store')}
+              onQuestClick={() => navigate('/child/quest')}
               onProductClick={(productId) => navigate(`/child/bank-products/${productId}`)}
             />
           ) : (
@@ -201,6 +220,7 @@ function App() {
             <ChildGranaryPage
               onHomeClick={() => navigate('/child/home')}
               onProductPageClick={() => navigate('/child/bank-products')}
+              onQuestClick={() => navigate('/child/quest')}
               onProductClick={(productId) => navigate(`/child/store/${productId}`)}
             />
           ) : (

@@ -25,14 +25,14 @@ const createTabItem = (
 export const createParentHomeTabs = (options: HomeTabOptions = {}): BottomTabItem[] => [
   createTabItem('home', '홈', HomeIcon, options),
   createTabItem('wallet', '용돈관리', WalletIcon, options),
-  createTabItem('mission', '심부름', MedalIcon, options),
-  createTabItem('store', '상점', StoreIcon, options),
+  createTabItem('quest', '심부름', MedalIcon, options),
+  createTabItem('store', '창고', StoreIcon, options),
 ];
 
 export const createChildHomeTabs = (options: HomeTabOptions = {}): BottomTabItem[] => [
   createTabItem('home', '홈', HomeIcon, options),
   createTabItem('allowance', '상품', WalletIcon, options),
-  createTabItem('review', '오늘의 일과', MedalIcon, options),
+  createTabItem('quest', '오늘의 일과', MedalIcon, options),
   createTabItem('store', '나의 곳간', StoreIcon, options),
 ];
 
