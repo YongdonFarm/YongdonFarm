@@ -33,6 +33,9 @@ public enum ErrorCode {
     INVALID_GRANARY_TYPE(BAD_REQUEST, 4000,"유효하지 않은 보상 요청입니다."),
     DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
     CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5001, "가입한 예금 정보를 찾을 수 없습니다."),
+    DEPOSIT_PRODUCT_MATCH_NOT_FOUND(NOT_FOUND, 5002, "매칭되는 외부 예금 상품을 찾을 수 없습니다."),
+    DUPLICATE_ACTIVE_DEPOSIT(CONFLICT, 5003, "이미 가입한 예금 상품입니다."),
+
     SAVING_NOT_FOUND(NOT_FOUND, 6000, "적금 상품을 찾을 수 없습니다."),
     CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6001, "가입한 적금 정보를 찾을 수 없습니다."),
 

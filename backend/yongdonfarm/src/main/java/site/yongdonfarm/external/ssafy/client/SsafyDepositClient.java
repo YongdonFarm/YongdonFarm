@@ -1,6 +1,7 @@
 package site.yongdonfarm.external.ssafy.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import site.yongdonfarm.external.ssafy.dto.request.deposit.*;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.*;
@@ -8,6 +9,7 @@ import site.yongdonfarm.external.ssafy.validator.SsafyResponseValidator;
 
 import static site.yongdonfarm.external.ssafy.constant.SsafyApiSpec.*;
 
+@Component
 public class SsafyDepositClient extends SsafyHeaderClient {
     public SsafyDepositClient(
             RestClient ssafyRestClient,
