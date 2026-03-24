@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.parent.dto.request.GranaryRewardDeleteRequest;
 import site.yongdonfarm.parent.dto.request.GranaryRewardUpdateRequest;
+import site.yongdonfarm.parent.dto.response.ParentMeResponse;
 import site.yongdonfarm.parent.service.GranaryService;
+import site.yongdonfarm.parent.service.ParentQueryService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
 @RestController
@@ -16,6 +18,15 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/parent")
 public class GranaryController {
     private final GranaryService granaryService;
+    private final ParentQueryService parentQueryService;
+
+    @GetMapping("/me")
+    public ResponseBody<ParentMeResponse> getParentMe(
+            @AuthenticationPrincipal AuthenticatedUser user
+    ) {
+        ParentMeResponse response = parentQueryService.getParentMe(user.userId());
+        return ResponseBody.success(response);
+    }
 
     @PutMapping("/children/{childId}/granary/rewards")
     public ResponseBody<Void> updateGranaryReward(
