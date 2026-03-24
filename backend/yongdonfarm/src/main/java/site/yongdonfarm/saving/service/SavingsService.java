@@ -9,10 +9,13 @@ import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.external.ssafy.client.SsafySavingClient;
 import site.yongdonfarm.external.ssafy.dto.response.saving.CreateSavingAccountResponse;
+import site.yongdonfarm.external.ssafy.dto.response.saving.InquireSavingAccountListResponse;
 import site.yongdonfarm.external.ssafy.dto.response.saving.InquireSavingProductsResponse;
+import site.yongdonfarm.external.ssafy.dto.response.saving.payload.InquireSavingAccountListRec;
 import site.yongdonfarm.external.ssafy.dto.response.saving.payload.InquireSavingProductsRec;
 import site.yongdonfarm.external.ssafy.factory.SsafySavingRequestFactory;
 import site.yongdonfarm.saving.dto.request.CreateSavingRequest;
+import site.yongdonfarm.saving.dto.request.TerminateSavingRequest;
 import site.yongdonfarm.saving.dto.response.*;
 import site.yongdonfarm.saving.entity.ChildSaving;
 import site.yongdonfarm.saving.entity.Saving;
@@ -39,6 +42,42 @@ public class SavingsService {
     private final DemandDepositReader demandDepositReader;
     private final SsafySavingClient ssafySavingClient;
     private final SsafySavingRequestFactory ssafySavingRequestFactory;
+
+    @Transactional
+    public void terminateSaving(Long userId, TerminateSavingRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Saving saving = savingRepository.findById(request.productId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_NOT_FOUND));
+
+        InquireSavingAccountListResponse accountListResponse =
+                ssafySavingClient.inquireSavingAccountList(
+                        ssafySavingRequestFactory.inquireSavingAccountList(user.getUserKey())
+                );
+
+        InquireSavingAccountListRec matchedAccount = accountListResponse.rec().list().stream()
+                .filter(account -> saving.getName().equals(account.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_ACCOUNT_NOT_FOUND));
+
+        ssafySavingClient.deleteSavingAccount(
+                ssafySavingRequestFactory.deleteSavingAccount(
+                        user.getUserKey(),
+                        matchedAccount.accountNo()
+                )
+        );
+
+        ChildSaving childSaving = childSavingRepository
+                .findByChildIdAndSavingIdAndStatus(
+                        user.getId(),
+                        saving.getId(),
+                        SavingStatus.ACTIVE
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.ACTIVE_CHILD_SAVING_NOT_FOUND));
+
+        childSaving.terminate();
+    }
 
     @Transactional
     public void createSaving(Long userId, CreateSavingRequest request) {
