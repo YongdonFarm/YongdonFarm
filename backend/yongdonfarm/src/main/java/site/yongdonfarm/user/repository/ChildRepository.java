@@ -3,5 +3,5 @@ package site.yongdonfarm.user.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import site.yongdonfarm.user.entity.Child;
 
-public interface ChildRepository extends JpaRepository<Child, Long> {
+public interface ChildRepository extends JpaRepository<Child, Long>, ChildRepositoryCustom{
 }
