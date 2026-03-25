@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 public enum MoneyTransferType {
 
     ALLOWANCE("용돈입금"),
-    LOAN("대출입금");
+    LOAN_DEPOSIT("대출입금"),
+    LOAN_WITHDRAW("대출출금");
 
     private final String memo;
 }
