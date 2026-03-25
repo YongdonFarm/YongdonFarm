@@ -13,6 +13,7 @@ import static jakarta.persistence.FetchType.LAZY;
 import static jakarta.persistence.GenerationType.IDENTITY;
 import static lombok.AccessLevel.PRIVATE;
 import static lombok.AccessLevel.PROTECTED;
+import static site.yongdonfarm.quest.entity.QuestStatus.*;
 
 @Entity
 @Getter
@@ -29,8 +30,9 @@ public class ChildQuest extends BaseEntity {
     @JoinColumn(name = "child_id", nullable = false)
     private User child;
 
-    @Column(name = "quest_id", nullable = false)
-    private Long questId;
+    @ManyToOne(fetch = LAZY)
+    @JoinColumn(name = "parent_quest_id", nullable = false)
+    private ParentQuest parentQuest;
 
     @Column(name = "title", nullable = false)
     private String title;
@@ -38,8 +40,9 @@ public class ChildQuest extends BaseEntity {
     @Column(name = "content")
     private String content;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false)
-    private String category;
+    private QuestCategory category;
 
     @Column(name = "reward", nullable = false)
     private Long reward;
@@ -55,12 +58,19 @@ public class ChildQuest extends BaseEntity {
     private LocalDateTime completeTime;
 
     @Builder(access = PRIVATE)
-    private ChildQuest(User child, Long questId,
-                       String title, String content, String category, Long reward,
-                       QuestStatus status, Integer review,
-                       LocalDateTime completeTime) {
+    private ChildQuest(
+            User child,
+            ParentQuest parentQuest,
+            String title,
+            String content,
+            QuestCategory category,
+            Long reward,
+            QuestStatus status,
+            Integer review,
+            LocalDateTime completeTime
+    ) {
         this.child = child;
-        this.questId = questId;
+        this.parentQuest = parentQuest;
         this.title = title;
         this.content = content;
         this.category = category;
@@ -70,27 +80,40 @@ public class ChildQuest extends BaseEntity {
         this.completeTime = completeTime;
     }
 
-    public static ChildQuest createChildQuest(User child, Long questId,
-                                    String title, String content, String category, Long reward) {
+    public static ChildQuest create(User child, ParentQuest parentQuest) {
         return ChildQuest.builder()
                 .child(child)
-                .questId(questId)
-                .title(title)
-                .content(content)
-                .category(category)
-                .reward(reward)
-                .status(QuestStatus.WAIT)
+                .parentQuest(parentQuest)
+                .title(parentQuest.getName())
+                .content(parentQuest.getContent())
+                .category(parentQuest.getCategory())
+                .reward(parentQuest.getReward())
+                .status(UNACTIVE)
                 .build();
     }
 
-    public void completeReview(Integer review) {
-        this.review = review;
-        this.status = QuestStatus.COMPLETE;
+    public void activate() {
+        this.status = ACTIVE;
     }
-    public void updateStatus(QuestStatus status) {
-        this.status = status;
+
+    public void deactivate() {
+        this.status = UNACTIVE;
     }
+
     public void requestReview() {
-        this.status = QuestStatus.REQUEST;
+        this.status = REQUEST;
+        this.completeTime = LocalDateTime.now();
+    }
+
+    public void completeReview(Integer review) {
+        validateReview(review);
+        this.review = review;
+        this.status = COMPLETE;
+    }
+
+    private void validateReview(Integer review) {
+        if (review == null || review < 1 || review > 5) {
+            throw new IllegalArgumentException("리뷰 점수는 1 이상 5 이하여야 합니다.");
+        }
     }
 }
