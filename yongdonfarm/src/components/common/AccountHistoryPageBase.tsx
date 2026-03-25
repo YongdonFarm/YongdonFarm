@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import filterDropdownIcon from '@/assets/icons/filter-dropdown.svg';
 import DateRangeDisplay from '@/components/common/DateRangeDisplay';
 import FilterDropdownPanel from '@/components/common/FilterDropdownPanel';
@@ -8,8 +8,8 @@ import TransactionHistoryItem from '@/components/common/TransactionHistoryItem';
 
 type PeriodPreset = '1m' | '3m' | '6m' | '12m';
 type DateAnchor = 'start' | 'end';
-type TransactionType = 'all' | 'deposit' | 'withdraw';
-type SortOrder = 'latest' | 'oldest';
+export type TransactionType = 'all' | 'deposit' | 'withdraw';
+export type SortOrder = 'latest' | 'oldest';
 
 export interface AccountHistoryRecord {
   id: string;
@@ -19,6 +19,13 @@ export interface AccountHistoryRecord {
   date: Date;
 }
 
+export interface AccountHistoryFilters {
+  startDate: Date;
+  endDate: Date;
+  transactionType: TransactionType;
+  sortOrder: SortOrder;
+}
+
 interface AccountHistoryPageBaseProps {
   title: string;
   records: AccountHistoryRecord[];
@@ -26,6 +33,10 @@ interface AccountHistoryPageBaseProps {
   description?: string;
   headerContent?: ReactNode;
   footerContent?: ReactNode;
+  isLoading?: boolean;
+  errorMessage?: string;
+  emptyMessage?: string;
+  onFiltersChange?: (filters: AccountHistoryFilters) => void;
 }
 
 const periodOptions: Array<{ value: PeriodPreset; label: string; months: number }> = [
@@ -43,12 +54,15 @@ const typeOptions = [
 
 const sortOptions = [
   { value: 'latest', label: '최신순' },
-  { value: 'oldest', label: '과거순' },
+  { value: 'oldest', label: '오래된순' },
 ] as const;
 
 const pad = (value: number) => value.toString().padStart(2, '0');
 
 const formatDate = (date: Date) => `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+
+const formatDateTime = (date: Date) =>
+  `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 const toDateInputValue = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -88,6 +102,10 @@ const AccountHistoryPageBase = ({
   description,
   headerContent,
   footerContent,
+  isLoading = false,
+  errorMessage = '',
+  emptyMessage = '조회된 거래내역이 없어요.',
+  onFiltersChange,
 }: AccountHistoryPageBaseProps) => {
   const [period, setPeriod] = useState<PeriodPreset>('1m');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
@@ -144,7 +162,20 @@ const AccountHistoryPageBase = ({
     updateRangeByPeriod(period, 'end', nextEndDate);
   };
 
+  useEffect(() => {
+    onFiltersChange?.({
+      startDate,
+      endDate,
+      transactionType,
+      sortOrder,
+    });
+  }, [endDate, onFiltersChange, sortOrder, startDate, transactionType]);
+
   const filteredHistory = useMemo(() => {
+    if (onFiltersChange) {
+      return records;
+    }
+
     return records
       .filter((record) => record.date >= startDate && record.date <= endDate)
       .filter((record) => {
@@ -157,7 +188,7 @@ const AccountHistoryPageBase = ({
           ? b.date.getTime() - a.date.getTime()
           : a.date.getTime() - b.date.getTime()
       );
-  }, [endDate, records, sortOrder, startDate, transactionType]);
+  }, [endDate, onFiltersChange, records, sortOrder, startDate, transactionType]);
 
   const summaryText = `${
     periodOptions.find((option) => option.value === period)?.label ?? '1개월'
@@ -173,10 +204,10 @@ const AccountHistoryPageBase = ({
           <button
             type="button"
             onClick={onBack}
-            aria-label="뒤로 가기"
+            aria-label="이전으로 이동"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'‹'}</span>
+            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
           </button>
         }
       />
@@ -226,14 +257,14 @@ const AccountHistoryPageBase = ({
           </section>
 
           <FilterOptionGroup
-            label="거래 구분"
+            label="거래 유형"
             options={[...typeOptions]}
             value={transactionType}
             onChange={setTransactionType}
           />
 
           <FilterOptionGroup
-            label="정렬순"
+            label="정렬 순서"
             options={[...sortOptions]}
             value={sortOrder}
             onChange={setSortOrder}
@@ -246,11 +277,15 @@ const AccountHistoryPageBase = ({
           </p>
 
           <div className="mt-3">
-            {filteredHistory.length > 0 ? (
+            {isLoading ? (
+              <p className="py-8 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
+                거래내역을 불러오고 있어요.
+              </p>
+            ) : filteredHistory.length > 0 ? (
               filteredHistory.map((record) => (
                 <TransactionHistoryItem
                   key={record.id}
-                  dateRange={`${formatDate(startDate)} ~ ${formatDate(endDate)}`}
+                  tradeAtLabel={formatDateTime(record.date)}
                   title={record.title}
                   amount={record.amount}
                   balance={record.balance}
@@ -258,7 +293,7 @@ const AccountHistoryPageBase = ({
               ))
             ) : (
               <p className="py-8 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
-                조건에 맞는 거래내역이 없어요.
+                {errorMessage || emptyMessage}
               </p>
             )}
           </div>

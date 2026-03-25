@@ -1,5 +1,5 @@
 interface TransactionHistoryItemProps {
-  dateRange: string;
+  tradeAtLabel: string;
   title: string;
   amount: number;
   balance: number;
@@ -9,7 +9,7 @@ const formatCurrency = (value: number) =>
   `${value < 0 ? '-' : '+'}${Math.abs(value).toLocaleString('ko-KR')}원`;
 
 const TransactionHistoryItem = ({
-  dateRange,
+  tradeAtLabel,
   title,
   amount,
   balance,
@@ -18,12 +18,12 @@ const TransactionHistoryItem = ({
 
   return (
     <article className="border-b border-[#ECE7DC] py-4 last:border-b-0">
-      <p className="text-xs font-semibold text-[#9A9284]">{dateRange}</p>
+      <p className="text-xs font-semibold text-[#9A9284]">{tradeAtLabel}</p>
       <div className="mt-2 flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h3 className="text-base font-black text-[#1F1A14]">{title}</h3>
           <p className="mt-1 text-sm font-semibold text-[#9A9284]">
-            잔액 {balance.toLocaleString('ko-KR')}원
+            거래 후 잔액 {balance.toLocaleString('ko-KR')}원
           </p>
         </div>
 

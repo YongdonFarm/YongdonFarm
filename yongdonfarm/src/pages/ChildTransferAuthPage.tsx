@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import PageHeader from '@/components/common/PageHeader';
 import PrimaryButton from '@/components/common/PrimaryButton';
+import { checkUserPin } from '@/api/auth';
+import { submitTransfer } from '@/api/transfer';
 
 interface ChildTransferAuthPageProps {
   onBack?: () => void;
@@ -12,12 +14,15 @@ interface TransferAuthState {
   source?: 'granary-saving' | 'granary-loan';
   productId?: string;
   productName?: string;
+  senderAccountTitle?: string;
+  senderAccountNumber?: string;
+  senderName?: string;
   receiverAccountNumber?: string;
   receiverAccountTitle?: string;
+  receiverName?: string;
   transferAmount?: string;
 }
 
-const AUTH_CODE = '1234';
 const codeLength = 4;
 const keypadNumbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'];
 
@@ -37,11 +42,17 @@ const CompletionMark = () => {
   );
 };
 
+const parseAmount = (value?: string) => {
+  const sanitized = (value ?? '').replace(/[^0-9]/g, '');
+  return sanitized ? Number(sanitized) : 0;
+};
+
 const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps) => {
   const location = useLocation();
   const state = (location.state as TransferAuthState | null) ?? null;
   const [authCode, setAuthCode] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
 
   const completionCopy = useMemo(() => {
@@ -49,28 +60,32 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
     if (state?.source === 'granary-saving') {
       return {
-        title: '적금 이체를 완료했어요',
-        description: `${state.productName ?? '적금'} 계좌로\n${amount}을 이체했어요`,
-        authDescription: '적금 이체를 완료하려면 4자리 인증번호가 필요해요',
+        title: '적금 이체가 완료되었어요',
+        description: `${state.productName ?? '적금'} 통장으로\n${amount}을 이체했어요.`,
+        authDescription: '적금 이체를 위해 비밀번호 4자리를 입력해 주세요.',
       };
     }
 
     if (state?.source === 'granary-loan') {
       return {
-        title: '대출 상환을 완료했어요',
-        description: `${state.productName ?? '대출'} 상품에\n${amount}을 상환했어요`,
-        authDescription: '대출 상환을 완료하려면 4자리 인증번호가 필요해요',
+        title: '대출 상환이 완료되었어요',
+        description: `${state.productName ?? '대출'} 상품에\n${amount}을 상환했어요.`,
+        authDescription: '대출 상환을 위해 비밀번호 4자리를 입력해 주세요.',
       };
     }
 
     return {
-      title: '이체를 완료했어요',
-      description: `IBK 은행 ${state?.receiverAccountNumber ?? '981025681234567'}\n김민수님께 ${amount}을 보냈어요`,
-      authDescription: '이체를 완료하려면 4자리 인증번호가 필요해요',
+      title: '이체가 완료되었어요',
+      description: `${state?.receiverAccountTitle ?? '받는 계좌'}로\n${amount}을 보냈어요.`,
+      authDescription: '이체를 위해 비밀번호 4자리를 입력해 주세요.',
     };
   }, [state]);
 
   const handleCodeInput = (value: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     if (value === 'delete') {
       setAuthCode((prev) => prev.slice(0, -1));
       return;
@@ -81,20 +96,37 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
     }
 
     setAuthCode((prev) => `${prev}${value}`);
+
     if (errorMessage) {
       setErrorMessage('');
     }
   };
 
-  const handleSubmit = () => {
-    if (authCode !== AUTH_CODE) {
-      setAuthCode('');
-      setErrorMessage('인증번호가 일치하지 않아요. 다시 확인해 주세요.');
+  const handleSubmit = async () => {
+    if (authCode.length !== codeLength || isSubmitting || !state) {
       return;
     }
 
-    setErrorMessage('');
-    setIsCompleted(true);
+    try {
+      setIsSubmitting(true);
+      setErrorMessage('');
+
+      await checkUserPin(authCode);
+      await submitTransfer({
+        withdrawalAccountNumber: state.senderAccountNumber ?? '',
+        depositAccountNumber: state.receiverAccountNumber ?? '',
+        amount: parseAmount(state.transferAmount),
+        withdrawalMemo: state.receiverName ?? '',
+        depositMemo: state.senderName ?? '',
+      });
+
+      setIsCompleted(true);
+    } catch {
+      setAuthCode('');
+      setErrorMessage('비밀번호 또는 이체 요청을 확인하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (isCompleted) {
@@ -130,10 +162,10 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
           <button
             type="button"
             onClick={onBack}
-            aria-label="뒤로 가기"
+            aria-label="이전으로 이동"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'‹'}</span>
+            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
           </button>
         }
       />
@@ -142,7 +174,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
         <section className="space-y-7">
           <section className="rounded-[32px] border border-[var(--yd-border)] bg-[var(--yd-surface)] px-6 py-7 shadow-[var(--yd-shadow)]">
             <h1 className="text-[1.6rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-              인증번호를 입력해주세요
+              비밀번호를 입력해 주세요
             </h1>
             <p className="mt-2 text-[1rem] font-bold text-[#b3aea4]">
               {completionCopy.authDescription}
@@ -200,8 +232,8 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
             </div>
           </section>
 
-          <PrimaryButton disabled={authCode.length !== codeLength} onClick={handleSubmit}>
-            확인
+          <PrimaryButton disabled={authCode.length !== codeLength || isSubmitting} onClick={handleSubmit}>
+            {isSubmitting ? '확인 중...' : '확인'}
           </PrimaryButton>
         </section>
       </main>

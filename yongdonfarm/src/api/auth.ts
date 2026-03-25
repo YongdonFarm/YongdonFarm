@@ -19,6 +19,15 @@ export const submitUserPin = async (pin: string) => {
   return response
 }
 
+export const checkUserPin = async (pin: string): Promise<ApiEmptyResponse> => {
+  const response = await apiFetch('/users/pin/check', {
+    method: 'POST',
+    body: { pin },
+  })
+
+  return response.json() as Promise<ApiEmptyResponse>
+}
+
 export const submitUserRole = async (role: UserRole): Promise<ApiEmptyResponse> => {
   const response = await apiFetch('/users/role', {
     method: 'POST',
