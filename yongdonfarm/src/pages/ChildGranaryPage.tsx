@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import rewardIcon from '@/assets/icons/reward.svg';
 import CategoryChip from '@/components/bank-products/CategoryChip';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import BaseCard from '@/components/common/BaseCard';
@@ -35,18 +36,31 @@ const DefaultProductCard = ({
 }) => (
   <button type="button" onClick={onClick} className="block w-full text-left">
     <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none transition hover:-translate-y-0.5">
-      <div className="flex items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="text-[1rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">{product.name}</h3>
-          <p className="text-[0.9rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
-            {product.accountNumber}
-          </p>
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-[1rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+              {product.name}
+            </h3>
+            <p className="text-[0.9rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
+              {product.accountNumber}
+            </p>
+          </div>
+
+          {product.gift ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#fff1a4] px-3 py-1 text-[0.78rem] font-black text-[var(--yd-text)]">
+              <img src={rewardIcon} alt="" className="h-3.5 w-3.5 shrink-0" />
+              {product.gift}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex items-end justify-between gap-3">
           <p className="text-[0.9rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
             {product.amountLabel}
           </p>
+          <p className="pb-0.5 text-[0.9rem] font-black text-[var(--yd-text)]">{product.rateLabel}</p>
         </div>
-
-        <p className="pb-0.5 text-[0.9rem] font-black text-[var(--yd-text)]">{product.rateLabel}</p>
       </div>
     </BaseCard>
   </button>

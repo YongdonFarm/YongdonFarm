@@ -55,7 +55,7 @@ const ProductSummaryCard = ({
           className="rounded-[10px] px-5 py-2.5 text-[0.85rem] shadow-none"
           onClick={() => onTermsClick?.(productId)}
         >
-          약관보기
+          약관 보기
         </PrimaryButton>,
       ];
     }
@@ -69,7 +69,7 @@ const ProductSummaryCard = ({
           className="rounded-[10px] px-4 py-2.5 text-[0.85rem] shadow-none"
           onClick={() => onTermsClick?.(productId)}
         >
-          약관보기
+          약관 보기
         </ActionButton>,
         <PrimaryButton
           key="saving-action"
@@ -84,7 +84,7 @@ const ProductSummaryCard = ({
             })
           }
         >
-          입금하기
+          이체하기
         </PrimaryButton>,
       ];
     }
@@ -141,6 +141,7 @@ const ChildGranaryProductHistoryPage = ({
         title="상품 거래 내역"
         records={product.history}
         onBack={onBack}
+        showFilters={product.category !== 'deposit'}
         headerContent={
           <ProductSummaryCard
             productId={product.id}

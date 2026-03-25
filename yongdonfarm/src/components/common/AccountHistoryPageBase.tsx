@@ -37,6 +37,7 @@ interface AccountHistoryPageBaseProps {
   errorMessage?: string;
   emptyMessage?: string;
   onFiltersChange?: (filters: AccountHistoryFilters) => void;
+  showFilters?: boolean;
 }
 
 const periodOptions: Array<{ value: PeriodPreset; label: string; months: number }> = [
@@ -106,6 +107,7 @@ const AccountHistoryPageBase = ({
   errorMessage = '',
   emptyMessage = '조회된 거래내역이 없어요.',
   onFiltersChange,
+  showFilters = true,
 }: AccountHistoryPageBaseProps) => {
   const [period, setPeriod] = useState<PeriodPreset>('1m');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
@@ -219,57 +221,59 @@ const AccountHistoryPageBase = ({
           <p className="mb-4 text-sm font-semibold text-[var(--yd-text-soft)]">{description}</p>
         ) : null}
 
-        <FilterDropdownPanel summary={summaryText} iconSrc={filterDropdownIcon}>
-          <section>
-            <h2 className="text-[1.1rem] font-black text-[var(--yd-text)]">조회 기간</h2>
-            <div className="mt-3 grid grid-cols-4 gap-3">
-              {periodOptions.map((option) => {
-                const isSelected = option.value === period;
+        {showFilters ? (
+          <FilterDropdownPanel summary={summaryText} iconSrc={filterDropdownIcon}>
+            <section>
+              <h2 className="text-[1.1rem] font-black text-[var(--yd-text)]">조회 기간</h2>
+              <div className="mt-3 grid grid-cols-4 gap-3">
+                {periodOptions.map((option) => {
+                  const isSelected = option.value === period;
 
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => handlePeriodChange(option.value)}
-                    className={`rounded-[14px] border px-3 py-3 text-xs font-bold transition ${
-                      isSelected
-                        ? 'border-[#e0bd52] bg-[#fff1a4] text-[var(--yd-text)]'
-                        : 'border-[var(--yd-border)] bg-[var(--yd-surface-strong)] text-[var(--yd-text-soft)] hover:text-[var(--yd-text)]'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <DateRangeDisplay
-              startDate={formatDate(startDate)}
-              endDate={formatDate(endDate)}
-              startDateValue={toDateInputValue(startDate)}
-              endDateValue={toDateInputValue(endDate)}
-              minStartDateValue={toDateInputValue(earliestDate)}
-              maxStartDateValue={toDateInputValue(today)}
-              minEndDateValue={toDateInputValue(earliestDate)}
-              maxEndDateValue={toDateInputValue(today)}
-              onStartDateChange={handleStartDateChange}
-              onEndDateChange={handleEndDateChange}
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => handlePeriodChange(option.value)}
+                      className={`rounded-[14px] border px-3 py-3 text-xs font-bold transition ${
+                        isSelected
+                          ? 'border-[#e0bd52] bg-[#fff1a4] text-[var(--yd-text)]'
+                          : 'border-[var(--yd-border)] bg-[var(--yd-surface-strong)] text-[var(--yd-text-soft)] hover:text-[var(--yd-text)]'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <DateRangeDisplay
+                startDate={formatDate(startDate)}
+                endDate={formatDate(endDate)}
+                startDateValue={toDateInputValue(startDate)}
+                endDateValue={toDateInputValue(endDate)}
+                minStartDateValue={toDateInputValue(earliestDate)}
+                maxStartDateValue={toDateInputValue(today)}
+                minEndDateValue={toDateInputValue(earliestDate)}
+                maxEndDateValue={toDateInputValue(today)}
+                onStartDateChange={handleStartDateChange}
+                onEndDateChange={handleEndDateChange}
+              />
+            </section>
+
+            <FilterOptionGroup
+              label="거래 유형"
+              options={[...typeOptions]}
+              value={transactionType}
+              onChange={setTransactionType}
             />
-          </section>
 
-          <FilterOptionGroup
-            label="거래 유형"
-            options={[...typeOptions]}
-            value={transactionType}
-            onChange={setTransactionType}
-          />
-
-          <FilterOptionGroup
-            label="정렬 순서"
-            options={[...sortOptions]}
-            value={sortOrder}
-            onChange={setSortOrder}
-          />
-        </FilterDropdownPanel>
+            <FilterOptionGroup
+              label="정렬 순서"
+              options={[...sortOptions]}
+              value={sortOrder}
+              onChange={setSortOrder}
+            />
+          </FilterDropdownPanel>
+        ) : null}
 
         <section className="mt-6 rounded-[32px] border border-[var(--yd-border)] bg-[var(--yd-surface)] px-6 py-5 shadow-[var(--yd-shadow)]">
           <p className="text-sm font-bold text-[var(--yd-text-soft)]">
