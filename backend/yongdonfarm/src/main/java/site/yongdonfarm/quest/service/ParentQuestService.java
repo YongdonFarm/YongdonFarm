@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
+import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
 import site.yongdonfarm.quest.entity.ParentQuest;
 import site.yongdonfarm.quest.repository.ParentQuestRepository;
 import site.yongdonfarm.user.repository.ChildRepository;
@@ -29,6 +30,15 @@ public class ParentQuestService {
         );
 
         parentQuestRepository.save(parentQuest);
+    }
+
+    public ParentQuestDetailResponse getParentQuest(Long parentId, Long childId, Long questId) {
+        validateParentOwnsChild(parentId, childId);
+
+        ParentQuest parentQuest = parentQuestRepository.findByIdAndParentId(questId, parentId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.PARENT_QUEST_NOT_FOUND));
+
+        return ParentQuestDetailResponse.from(parentQuest);
     }
 
     private void validateParentOwnsChild(Long parentId, Long childId) {

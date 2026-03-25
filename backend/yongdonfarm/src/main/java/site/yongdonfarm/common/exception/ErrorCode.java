@@ -32,6 +32,8 @@ public enum ErrorCode {
     ALLOWANCE_NOT_SET(BAD_REQUEST, 1018, "정기 용돈이 설정되지 않았습니다."),
     INVALID_PAYMENT_DAY(BAD_REQUEST, 1019, "용돈 지급일은 1일부터 28일 사이여야 합니다."),
 
+    PARENT_QUEST_NOT_FOUND(NOT_FOUND, 1020,"존재하지 않는 심부름입니다."),
+
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
     INVALID_TRANSFER_ACCOUNT(BAD_REQUEST, 2002, "출금 계좌와 입금 계좌는 같을 수 없습니다."),

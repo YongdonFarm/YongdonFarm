@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
+import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
 import site.yongdonfarm.quest.service.ParentQuestService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
@@ -14,6 +15,18 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/parent/children/{childId}/quest")
 public class QuestController {
     private final ParentQuestService parentQuestService;
+
+    @GetMapping("/{questId}")
+    public ResponseBody<ParentQuestDetailResponse> getParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId
+    ) {
+        ParentQuestDetailResponse response =
+                parentQuestService.getParentQuest(user.userId(), childId, questId);
+
+        return ResponseBody.success(response);
+    }
 
     @PostMapping("/create")
     public ResponseBody<Void> createParentQuest(
