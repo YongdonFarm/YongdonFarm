@@ -36,14 +36,14 @@ public class UserService {
     private final SsafyBankProperties ssafyBankProperties;
 
     @Transactional
-    public User findOrCreateBySocialId(String socialId, String email, String profileImageUrl) {
+    public User findOrCreateBySocialId(String socialId, String email, String nickname, String profileImageUrl) {
         User user = userRepository.findBySocialId(socialId)
                 .map(existingUser -> {
-                    existingUser.syncKakaoProfile(email, profileImageUrl);
+                    existingUser.syncKakaoProfile(email, nickname, profileImageUrl);
                     return existingUser;
                 })
                 .orElseGet(() -> userRepository.save(
-                        User.createGuest(socialId, email, profileImageUrl, 1)
+                        User.createGuest(socialId, email, nickname, profileImageUrl, 1)
                 ));
 
         if (user.getUserKey() == null) {
