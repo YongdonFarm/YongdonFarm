@@ -30,6 +30,9 @@ public class User extends BaseEntity {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
+    @Column(name = "nickname", nullable = false)
+    private String nickname;
+
     @Column(name = "pin")
     private String pin;
 
@@ -44,27 +47,30 @@ public class User extends BaseEntity {
     private Integer version;
 
     @Builder(access = PRIVATE)
-    private User(String socialId, String email, String pin, String profileImageUrl, Role role, Integer version) {
+    private User(String socialId, String email, String nickname, String pin, String profileImageUrl, Role role, Integer version) {
         this.socialId = socialId;
         this.email = email;
+        this.nickname = nickname;
         this.pin = pin;
         this.profileImageUrl = profileImageUrl;
         this.role = role;
         this.version = version;
     }
 
-    public static User createGuest(String socialId, String email, String profileImageUrl, Integer version) {
+    public static User createGuest(String socialId, String email, String nickname, String profileImageUrl, Integer version) {
         return User.builder()
                 .socialId(socialId)
                 .email(email)
+                .nickname(nickname)
                 .profileImageUrl(profileImageUrl)
                 .role(ROLE_GUEST)
                 .version(version)
                 .build();
     }
 
-    public void syncKakaoProfile(String email, String profileImageUrl) {
+    public void syncKakaoProfile(String email, String nickname, String profileImageUrl) {
         this.email = email;
+        this.nickname = nickname;
         this.profileImageUrl = profileImageUrl;
     }
 
@@ -76,6 +82,8 @@ public class User extends BaseEntity {
         this.role = role;
     }
 
-    public void updatePin(String pin){ this.pin = pin;}
+    public void updatePin(String pin) {
+        this.pin = pin;
+    }
 
 }

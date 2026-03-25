@@ -8,8 +8,8 @@ import lombok.RequiredArgsConstructor;
 public enum TransactionFilterType {
 
     ALL("A"),
-    DEPOSIT("D"),
-    WITHDRAW("W");
+    DEPOSIT("M"),
+    WITHDRAW("D");
 
     private final String ssafyCode;
 }

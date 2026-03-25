@@ -81,4 +81,12 @@ public class ChildSaving extends BaseEntity {
                 .signImageUrl(signImageUrl)
                 .build();
     }
+
+    public void updateRewardItem(String rewardItem) {
+        this.rewardItem = rewardItem;
+    }
+    public void deleteRewardItem(){this.rewardItem = null;}
+    public void terminate() {
+        this.status = SavingStatus.TERMINATED;
+    }
 }

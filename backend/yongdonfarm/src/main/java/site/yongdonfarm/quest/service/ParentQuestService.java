@@ -1,0 +1,125 @@
+package site.yongdonfarm.quest.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.common.exception.ErrorCode;
+import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
+import site.yongdonfarm.quest.dto.request.ParentQuestUpdateRequest;
+import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
+import site.yongdonfarm.quest.entity.ChildQuest;
+import site.yongdonfarm.quest.entity.ParentQuest;
+import site.yongdonfarm.quest.entity.QuestStatus;
+import site.yongdonfarm.quest.repository.ChildQuestRepository;
+import site.yongdonfarm.quest.repository.ParentQuestRepository;
+import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.ChildRepository;
+import site.yongdonfarm.user.repository.UserRepository;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ParentQuestService {
+    private final ChildRepository childRepository;
+    private final UserRepository userRepository;
+    private final ParentQuestRepository parentQuestRepository;
+    private final ChildQuestRepository childQuestRepository;
+
+    @Transactional
+    public void deletePublishedQuest(Long parentId, Long childId, Long questId) {
+        validateParentOwnsChild(parentId, childId);
+
+        ChildQuest childQuest = childQuestRepository.findByChild_IdAndQuestIdAndStatus(
+                        childId,
+                        questId,
+                        QuestStatus.WAIT
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_QUEST_NOT_FOUND));
+
+        childQuestRepository.delete(childQuest);
+    }
+
+    @Transactional
+    public void publishQuest(Long parentId, Long childId, Long questId) {
+        validateParentOwnsChild(parentId, childId);
+
+        ParentQuest parentQuest = parentQuestRepository.findByIdAndParentId(questId, parentId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.PARENT_QUEST_NOT_FOUND));
+
+        validateDuplicatePublishedQuest(childId, parentQuest.getId());
+
+        User child = userRepository.findById(childId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        ChildQuest childQuest = ChildQuest.createChildQuest(
+                child,
+                parentQuest.getId(),
+                parentQuest.getName(),
+                parentQuest.getContent(),
+                parentQuest.getReward()
+        );
+
+        childQuestRepository.save(childQuest);
+    }
+
+
+    @Transactional
+    public void updateParentQuest(Long parentId, Long childId, Long questId,
+                                  ParentQuestUpdateRequest request) {
+
+        validateParentOwnsChild(parentId, childId);
+
+        ParentQuest parentQuest = parentQuestRepository.findByIdAndParentId(questId, parentId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.PARENT_QUEST_NOT_FOUND));
+
+        parentQuest.update(
+                request.title(),
+                request.content(),
+                request.category(),
+                request.reward()
+        );
+    }
+
+    public void createParentQuest(Long parentId, Long childId, ParentQuestCreateRequest request) {
+        validateParentOwnsChild(parentId, childId);
+
+        ParentQuest parentQuest = ParentQuest.createParentQuest(
+                parentId,
+                request.title(),
+                request.content(),
+                request.category(),
+                request.reward()
+        );
+
+        parentQuestRepository.save(parentQuest);
+    }
+
+    public ParentQuestDetailResponse getParentQuest(Long parentId, Long childId, Long questId) {
+        validateParentOwnsChild(parentId, childId);
+
+        ParentQuest parentQuest = parentQuestRepository.findByIdAndParentId(questId, parentId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.PARENT_QUEST_NOT_FOUND));
+
+        return ParentQuestDetailResponse.from(parentQuest);
+    }
+
+    private void validateParentOwnsChild(Long parentId, Long childId) {
+        boolean exists = childRepository.existsByIdAndParent_Id(childId, parentId);
+        if (!exists) {
+            throw new GlobalException(ErrorCode.CHILD_NOT_FOUND);
+        }
+    }
+
+    private void validateDuplicatePublishedQuest(Long childId, Long questId) {
+        boolean exists = childQuestRepository.existsByChild_IdAndQuestIdAndStatus(
+                childId,
+                questId,
+                QuestStatus.WAIT
+        );
+
+        if (exists) {
+            throw new GlobalException(ErrorCode.DUPLICATE_CHILD_QUEST);
+        }
+    }
+}

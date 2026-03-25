@@ -25,14 +25,40 @@ public enum ErrorCode {
     PIN_NOT_SET(NOT_FOUND, 1013, "PIN번호를 찾을 수 없습니다."),
     PIN_INVALID_PIN(BAD_REQUEST, 1014, "PIN번호가 다릅니다."),
 
+    IMAGE_INVALID_CONTENT_TYPE(BAD_REQUEST, 1015, "지원하지 않는 이미지 형식입니다."),
+    IMAGE_FILE_SIZE_EXCEEDED(BAD_REQUEST, 1016, "이미지 파일 크기 제한을 초과했습니다."),
+    IMAGE_EXTENSION_MISMATCH(BAD_REQUEST, 1017, "contentType과 확장자가 일치하지 않습니다."),
+
+    ALLOWANCE_NOT_SET(BAD_REQUEST, 1018, "정기 용돈이 설정되지 않았습니다."),
+    INVALID_PAYMENT_DAY(BAD_REQUEST, 1019, "용돈 지급일은 1일부터 28일 사이여야 합니다."),
+
+    PARENT_QUEST_NOT_FOUND(NOT_FOUND, 1020,"존재하지 않는 심부름입니다."),
+    DUPLICATE_CHILD_QUEST(BAD_REQUEST, 1021,"이미 대기 중인 심부름이 존재합니다."),
+    CHILD_QUEST_NOT_FOUND(NOT_FOUND, 1022,"취소할 대기 중 심부름이 존재하지 않습니다."),
+
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
     INVALID_TRANSFER_ACCOUNT(BAD_REQUEST, 2002, "출금 계좌와 입금 계좌는 같을 수 없습니다."),
     FORBIDDEN_ACCOUNT_ACCESS(FORBIDDEN, 2003, "해당 출금 계좌에 대한 접근 권한이 없습니다."),
 
 
+    INVALID_TRANSACTION_TYPE(BAD_REQUEST, 3001, "유효하지 않은 거래 구분입니다."),
+    INVALID_SORT_TYPE(BAD_REQUEST, 3002, "유효하지 않은 정렬 방식입니다."),
+
+    INVALID_GRANARY_TYPE(BAD_REQUEST, 4000,"유효하지 않은 보상 요청입니다."),
     DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
     CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5001, "가입한 예금 정보를 찾을 수 없습니다."),
+    DEPOSIT_PRODUCT_MATCH_NOT_FOUND(NOT_FOUND, 5002, "매칭되는 외부 예금 상품을 찾을 수 없습니다."),
+    DUPLICATE_ACTIVE_DEPOSIT(CONFLICT, 5003, "이미 가입한 예금 상품입니다."),
+    DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 5004, "가입한 예금 계좌를 찾을 수 없습니다."),
+    ACTIVE_CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5005, "활성 상태의 가입 예금 정보를 찾을 수 없습니다."),
+
+    SAVING_NOT_FOUND(NOT_FOUND, 6000, "적금 상품을 찾을 수 없습니다."),
+    CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6001, "가입한 적금 정보를 찾을 수 없습니다."),
+    SAVING_PRODUCT_MATCH_NOT_FOUND(NOT_FOUND, 6002, "매칭되는 외부 적금 상품을 찾을 수 없습니다."),
+    DUPLICATE_ACTIVE_SAVING(CONFLICT, 6003, "이미 가입한 적금 상품입니다."),
+    ACTIVE_CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6004, "활성 상태의 가입 적금 정보를 찾을 수 없습니다."),
+    SAVING_ACCOUNT_NOT_FOUND(NOT_FOUND, 6005, "가입한 적금 계좌를 찾을 수 없습니다."),
 
     CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
     INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
@@ -43,6 +69,11 @@ public enum ErrorCode {
     AI_CALL_FAILED(BAD_GATEWAY, 8002, "AI 서버 호출에 실패했습니다."),
     AI_CHAT_CACHE_SAVE_FAILED(INTERNAL_SERVER_ERROR, 8003, "AI 응답 캐시 저장에 실패했습니다."),
     AI_PROMPT_SERIALIZATION_FAILED(INTERNAL_SERVER_ERROR, 8004, "AI 프롬프트 생성 중 직렬화에 실패했습니다."),
+
+    LOAN_RATE_NOT_SET(BAD_REQUEST, 8100, "대출 금리가 설정되지 않았습니다."),
+    CHILD_LOAN_NOT_FOUND(NOT_FOUND, 8101, "대출 정보를 찾을 수 없습니다."),
+    INVALID_LOAN_STATUS(BAD_REQUEST, 8102, "승인할 수 없는 대출 상태입니다."),
+    FORBIDDEN_CHILD_ACCESS(FORBIDDEN, 8103, "해당 자녀에 대한 접근 권한이 없습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
