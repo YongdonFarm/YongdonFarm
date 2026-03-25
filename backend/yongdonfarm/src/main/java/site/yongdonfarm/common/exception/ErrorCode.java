@@ -35,6 +35,7 @@ public enum ErrorCode {
     PARENT_QUEST_NOT_FOUND(NOT_FOUND, 1020,"존재하지 않는 심부름입니다."),
     DUPLICATE_CHILD_QUEST(BAD_REQUEST, 1021,"이미 대기 중인 심부름이 존재합니다."),
     CHILD_QUEST_NOT_FOUND(NOT_FOUND, 1022,"취소할 대기 중 심부름이 존재하지 않습니다."),
+    INVALID_QUEST_STATUS(BAD_REQUEST, 1023, "유효하지 않은 심부름 상태입니다."),
 
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
