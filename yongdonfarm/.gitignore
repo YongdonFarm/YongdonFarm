@@ -1,5 +1,6 @@
 # pem key
 *.pem
+*.exe
 
 # Dependencies
 /node_modules/

@@ -8,7 +8,7 @@ type Step = 'pin' | 'role' | 'child-email';
 
 interface RoleSelectPageProps {
   initialStep?: Step;
-  onPinComplete?: () => void;
+  onPinComplete?: (pin: string) => void;
   onChildRoleSelect?: () => void;
   onChildSetupComplete?: (childName: string) => void;
   onParentSetupStart?: () => void;
@@ -208,7 +208,7 @@ const RoleSelectPage = ({
             {renderCodeDots(pinCode)}
           </motion.section>
 
-          {renderKeypad(pinCode, setPinCode, () => onPinComplete?.())}
+          {renderKeypad(pinCode, setPinCode, () => onPinComplete?.(pinCode))}
         </main>
       </div>
     );

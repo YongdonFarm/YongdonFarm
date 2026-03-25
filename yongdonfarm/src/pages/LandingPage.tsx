@@ -4,9 +4,10 @@ import kakaoLoginButton from '@/assets/icons/kakao-login.svg';
 
 interface LandingPageProps {
   onKakaoLogin?: () => void;
+  kakaoLoginUrl?: string;
 }
 
-const LandingPage = ({ onKakaoLogin }: LandingPageProps) => {
+const LandingPage = ({ onKakaoLogin, kakaoLoginUrl }: LandingPageProps) => {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[linear-gradient(180deg,_#FFF8E0_0%,_#F8EFC8_48%,_#F2E4D0_100%)] text-[var(--yd-text)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_top,_rgba(255,224,108,0.88),_transparent_72%)]" />
@@ -21,7 +22,7 @@ const LandingPage = ({ onKakaoLogin }: LandingPageProps) => {
           className="text-center"
         >
           <div className="mx-auto w-full max-w-[340px] sm:max-w-[400px]">
-            <img src={mainLogo} alt="용돈 농장 로고" className="w-full object-contain" />
+            <img src={mainLogo} alt="Yongdon Farm" className="w-full object-contain" />
           </div>
           <p className="mx-auto mt-2 max-w-[340px] text-[13px] font-semibold leading-6 text-[#745936] sm:text-[15px]">
             아이들의 경제 지능이 쑥쑥 자라는 공간
@@ -61,21 +62,26 @@ const LandingPage = ({ onKakaoLogin }: LandingPageProps) => {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="relative mt-6"
             >
-              <button
-                type="button"
-                onClick={onKakaoLogin}
+              <a
+                href={kakaoLoginUrl}
+                onClick={(event) => {
+                  if (!kakaoLoginUrl) {
+                    event.preventDefault();
+                    onKakaoLogin?.();
+                  }
+                }}
                 className="block w-full rounded-[26px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FEE500]/60"
-                aria-label="카카오 로그인"
+                aria-label="Login with Kakao"
               >
                 <motion.img
                   src={kakaoLoginButton}
-                  alt="카카오 로그인"
+                  alt="Login with Kakao"
                   whileHover={{ y: -2, scale: 1.01 }}
                   whileTap={{ y: 1, scale: 0.985 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 20 }}
                   className="w-full rounded-[26px] shadow-[0_14px_26px_rgba(98,71,20,0.22)]"
                 />
-              </button>
+              </a>
             </motion.div>
           </div>
         </motion.section>
