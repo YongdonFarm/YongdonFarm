@@ -34,6 +34,20 @@ public class ParentQuestService {
     private static final DateTimeFormatter REVIEW_DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyyMMdd");
 
+    @Transactional
+    public void addReview(Long parentId, Long childId, Long parentQuestId, Integer review) {
+        validateParentOwnsChild(parentId, childId);
+
+        ChildQuest childQuest = childQuestRepository.findByChild_IdAndQuestIdAndStatus(
+                        childId,
+                        parentQuestId,
+                        QuestStatus.REQUEST
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_QUEST_NOT_FOUND));
+
+        childQuest.completeReview(review);
+    }
+
     public ParentQuestReviewResponse getReviewQuest(
             Long parentId,
             Long childId,

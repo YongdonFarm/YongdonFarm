@@ -82,4 +82,9 @@ public class ChildQuest extends BaseEntity {
                 .status(QuestStatus.WAIT)
                 .build();
     }
+
+    public void completeReview(Integer review) {
+        this.review = review;
+        this.status = QuestStatus.COMPLETE;
+    }
 }
