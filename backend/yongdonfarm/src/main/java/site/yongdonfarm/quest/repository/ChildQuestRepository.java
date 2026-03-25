@@ -1,0 +1,9 @@
+package site.yongdonfarm.quest.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import site.yongdonfarm.quest.entity.ChildQuest;
+import site.yongdonfarm.quest.entity.QuestStatus;
+
+public interface ChildQuestRepository extends JpaRepository<ChildQuest, Long> {
+    boolean existsByChild_IdAndQuestIdAndStatus(Long childId, Long questId, QuestStatus status);
+}

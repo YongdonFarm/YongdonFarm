@@ -17,6 +17,16 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 public class QuestController {
     private final ParentQuestService parentQuestService;
 
+    @PostMapping("/{questId}")
+    public ResponseBody<Void> publishQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId
+    ) {
+        parentQuestService.publishQuest(user.userId(), childId, questId);
+        return ResponseBody.success(null);
+    }
+
     @PutMapping("/{questId}")
     public ResponseBody<Void> updateParentQuest(
             @AuthenticationPrincipal AuthenticatedUser user,
