@@ -5,23 +5,212 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
+import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
+import site.yongdonfarm.demand_deposit.reader.DemandDepositTransactionReader;
+import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
+import site.yongdonfarm.deposit.dto.request.TerminateDepositRequest;
 import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.entity.ChildDeposit;
 import site.yongdonfarm.deposit.entity.Deposit;
+import site.yongdonfarm.deposit.entity.DepositStatus;
 import site.yongdonfarm.deposit.repository.ChildDepositRepository;
 import site.yongdonfarm.deposit.repository.DepositRepository;
+import site.yongdonfarm.external.ssafy.client.SsafyDepositClient;
+import site.yongdonfarm.external.ssafy.dto.response.demand_deposit.payload.InquireTransactionHistoryRec;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.CreateDepositAccountResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositInfoListResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositPaymentResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.InquireDepositProductsResponse;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.DepositInfo;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositPaymentRec;
+import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositProductsRec;
+import site.yongdonfarm.external.ssafy.factory.SsafyDepositRequestFactory;
+import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.UserRepository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DepositService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+    private static final DateTimeFormatter SSAFY_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
+
+    private static final DateTimeFormatter TRADE_AT_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private List<DepositTransactionItemResponse> mapDepositTransactions(InquireDepositPaymentRec rec) {
+        if (rec == null) {
+            return List.of();
+        }
+        DepositTransactionItemResponse transaction = new DepositTransactionItemResponse(
+                Long.parseLong(rec.paymentUniqueNo()),
+                parseTradeAt(rec.paymentDate(), rec.paymentTime()),
+                Long.parseLong(rec.paymentBalance()),
+                0L,
+                "(예금) : 납입"
+        );
+        return List.of(transaction);
+    }
+
+    private LocalDateTime parseTradeAt(String transactionDate, String transactionTime) {
+        return LocalDateTime.parse(
+                transactionDate + transactionTime,
+                TRADE_AT_FORMATTER
+        );
+    }
+
+    private long parseAmount(InquireTransactionHistoryRec rec) {
+        long amount = Long.parseLong(rec.transactionBalance());
+        return "2".equals(rec.transactionType()) ? -amount : amount;
+    }
+
+    private void validateDateRange(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new GlobalException(ErrorCode.INVALID_DATE_RANGE);
+        }
+    }
 
     private final DepositRepository depositRepository;
     private final ChildDepositRepository childDepositRepository;
+    private final UserRepository userRepository;
+    private final DemandDepositReader demandDepositReader;
+    private final SsafyDepositClient ssafyDepositClient;
+    private final SsafyDepositRequestFactory ssafyDepositRequestFactory;
+    private final DemandDepositTransactionReader demandDepositTransactionReader;
+
+    @Transactional(readOnly = true)
+    public SearchDepositTransactionResponse searchDepositTransactions(Long userId, Long depositId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Deposit deposit = depositRepository.findById(depositId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
+
+        InquireDepositInfoListResponse depositInfoListResponse =
+                ssafyDepositClient.inquireDepositInfoList(
+                        ssafyDepositRequestFactory.inquireDepositInfoList(user.getUserKey())
+                );
+
+        DepositInfo matchedDepositAccount = depositInfoListResponse.rec().list().stream()
+                .filter(account -> deposit.getName().equals(account.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_ACCOUNT_NOT_FOUND));
+
+        InquireDepositPaymentResponse response =
+                ssafyDepositClient.inquireDepositPayment(
+                        ssafyDepositRequestFactory.inquireDepositPayment(
+                                user.getUserKey(),
+                                matchedDepositAccount.accountNo()
+                        )
+                );
+
+        List<DepositTransactionItemResponse> transactions = mapDepositTransactions(response.rec());
+
+        return new SearchDepositTransactionResponse(
+                matchedDepositAccount.accountNo(),
+                transactions
+        );
+    }
+
+    @Transactional
+    public void terminateDeposit(Long userId, TerminateDepositRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Deposit deposit = depositRepository.findById(request.productId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
+
+        InquireDepositInfoListResponse depositInfoListResponse =
+                ssafyDepositClient.inquireDepositInfoList(
+                        ssafyDepositRequestFactory.inquireDepositInfoList(user.getUserKey())
+                );
+
+        DepositInfo matchedDepositAccount = depositInfoListResponse.rec().list().stream()
+                .filter(account -> deposit.getName().equals(account.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_ACCOUNT_NOT_FOUND));
+
+        ssafyDepositClient.deleteDepositAccount(
+                ssafyDepositRequestFactory.deleteDepositAccount(
+                        user.getUserKey(),
+                        matchedDepositAccount.accountNo()
+                )
+        );
+
+        ChildDeposit childDeposit = childDepositRepository.findByChildIdAndDepositIdAndStatus(
+                        user.getId(),
+                        deposit.getId(),
+                        DepositStatus.ACTIVE
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.ACTIVE_CHILD_DEPOSIT_NOT_FOUND));
+
+        childDeposit.terminate();
+    }
+
+
+    @Transactional
+    public void createDeposit(Long userId, CreateDepositRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        Deposit deposit = depositRepository.findById(request.productId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
+
+        boolean alreadyJoined = childDepositRepository.existsByChildIdAndDepositIdAndStatus(
+                user.getId(),
+                deposit.getId(),
+                DepositStatus.ACTIVE
+        );
+
+        if (alreadyJoined) {
+            throw new GlobalException(ErrorCode.DUPLICATE_ACTIVE_DEPOSIT);
+        }
+
+        InquireDepositProductsResponse productsResponse =
+                ssafyDepositClient.inquireDepositProducts(
+                        ssafyDepositRequestFactory.inquireDepositProducts()
+                );
+
+        InquireDepositProductsRec matchedProduct = productsResponse.rec().stream()
+                .filter(product -> deposit.getName().equals(product.accountName()))
+                .findFirst()
+                .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_PRODUCT_MATCH_NOT_FOUND));
+
+        DemandDepositInfo demandDepositInfo = demandDepositReader.read(user.getUserKey());
+
+        CreateDepositAccountResponse createResponse =
+                ssafyDepositClient.createDepositAccount(
+                        ssafyDepositRequestFactory.createDepositAccount(
+                                user.getUserKey(),
+                                demandDepositInfo.accountNumber(),
+                                matchedProduct.accountTypeUniqueNo(),
+                                String.valueOf(request.initialAmount())
+                        )
+                );
+
+        LocalDate startDate = LocalDate.parse(createResponse.rec().accountCreateDate(), SSAFY_DATE_FORMATTER);
+        LocalDate endDate = LocalDate.parse(createResponse.rec().accountExpiryDate(), SSAFY_DATE_FORMATTER);
+
+        ChildDeposit childDeposit = ChildDeposit.createChildDeposit(
+                user,
+                deposit.getId(),
+                startDate,
+                endDate,
+                Math.toIntExact(request.initialAmount()),
+                null,
+                request.signImageUrl()
+        );
+
+        childDepositRepository.save(childDeposit);
+    }
+
 
     public DepositTermsResponse getDepositTerms(Long userId, Long depositId) {
         Deposit deposit = depositRepository.findById(depositId)

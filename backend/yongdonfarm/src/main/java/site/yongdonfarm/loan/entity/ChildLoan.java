@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import site.yongdonfarm.common.entity.BaseEntity;
+import site.yongdonfarm.common.exception.ErrorCode;
+import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.user.entity.User;
 
 import java.time.LocalDateTime;
@@ -86,5 +88,9 @@ public class ChildLoan extends BaseEntity {
                 .joinedAt(LocalDateTime.now())
                 .signImageUrl(signImageUrl)
                 .build();
+    }
+
+    public void approve() {
+        this.status = LoanStatus.ACTIVE;
     }
 }

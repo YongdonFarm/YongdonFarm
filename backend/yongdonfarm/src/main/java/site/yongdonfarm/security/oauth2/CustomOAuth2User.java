@@ -12,6 +12,7 @@ import java.util.Map;
 public class CustomOAuth2User implements OAuth2User {
     private final String socialId;
     private final String email;
+    private final String nickname;
     private final String profileImageUrl;
     private final Map<String, Object> attributes;
 
@@ -21,6 +22,7 @@ public class CustomOAuth2User implements OAuth2User {
         Map<String, Object> account = (Map<String, Object>) attributes.get("kakao_account");
         this.email = (String) account.get("email");
         Map<String, Object> profile = (Map<String, Object>) account.get("profile");
+        this.nickname = (String) profile.get("nickname");
         this.profileImageUrl = (String) profile.get("profile_image_url");
     }
 

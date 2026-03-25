@@ -40,8 +40,9 @@ public class CustomLoginSuccessHandler implements AuthenticationSuccessHandler {
         String socialId = customOAuth2User.getSocialId();
         String email = customOAuth2User.getEmail();
         String profileImageUrl = customOAuth2User.getProfileImageUrl();
+        String nickname = customOAuth2User.getNickname();
 
-        User user = userService.findOrCreateBySocialId(socialId, email, profileImageUrl);
+        User user = userService.findOrCreateBySocialId(socialId, email, nickname, profileImageUrl);
 
         String accessToken = tokenProvider.generateAccessToken(user.getId(), user.getUserKey(), user.getRole());
         String refreshToken = refreshTokenService.issue(user);

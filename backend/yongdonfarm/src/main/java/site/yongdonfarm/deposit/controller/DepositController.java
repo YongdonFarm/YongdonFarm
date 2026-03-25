@@ -1,13 +1,13 @@
 package site.yongdonfarm.deposit.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
-import site.yongdonfarm.deposit.dto.response.DepositProductDetailResponse;
-import site.yongdonfarm.deposit.dto.response.DepositProductListResponse;
-import site.yongdonfarm.deposit.dto.response.DepositProductTermsResponse;
-import site.yongdonfarm.deposit.dto.response.DepositTermsResponse;
+import site.yongdonfarm.deposit.dto.request.CreateDepositRequest;
+import site.yongdonfarm.deposit.dto.request.TerminateDepositRequest;
+import site.yongdonfarm.deposit.dto.response.*;
 import site.yongdonfarm.deposit.service.DepositService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
@@ -16,6 +16,34 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/deposits")
 public class DepositController {
     private final DepositService depositService;
+
+    @GetMapping("/{depositId}/transactions/search")
+    public ResponseBody<SearchDepositTransactionResponse> searchDepositTransactions(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long depositId
+    ) {
+        SearchDepositTransactionResponse response =
+                depositService.searchDepositTransactions(user.userId(), depositId);
+        return ResponseBody.success(response);
+    }
+
+    @PostMapping("/terminate")
+    public ResponseBody<Void> terminateDeposit(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody TerminateDepositRequest request
+    ) {
+        depositService.terminateDeposit(user.userId(), request);
+        return ResponseBody.success(null);
+    }
+
+    @PostMapping
+    public ResponseBody<Void> createDeposit(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody CreateDepositRequest request
+    ) {
+        depositService.createDeposit(user.userId(), request);
+        return ResponseBody.success(null);
+    }
 
     @GetMapping("/terms/{depositId}")
     public ResponseBody<DepositTermsResponse> getDepositTerms(
