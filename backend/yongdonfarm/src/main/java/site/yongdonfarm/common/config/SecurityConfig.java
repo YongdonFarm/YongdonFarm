@@ -45,6 +45,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(customAccessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**"
+                        ).permitAll()
                         .requestMatchers("/oauth2/**", "/users/reissue", "/login/**").permitAll()
                         .requestMatchers("/users/logout").authenticated()
                         .anyRequest().permitAll())
