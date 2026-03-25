@@ -4,77 +4,222 @@ import ChildBankProductSignupPage from '@/pages/ChildBankProductSignupPage';
 import TopBar from '@/components/common/TopBar';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import {
-  getBankProductById,
-  getBankProductTermsAgreed,
-} from '@/constants/bankProductDetails';
+  getDepositProductDetail,
+  getSavingProductDetail,
+  parseBankProductRouteId,
+  type BankProductDetailData,
+} from '@/api/bankProducts';
+import { getBankProductTermsAgreed } from '@/constants/bankProductDetails';
 
 interface ChildBankProductDetailPageProps {
   onBack?: () => void;
   onTermsClick?: (productId: string) => void;
 }
 
+interface DetailSection {
+  title: string;
+  description: string;
+}
+
+const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+const formatRate = (value: number) => `연 ${value}%`;
+const formatPeriod = (value: number) => `${value}일`;
+const formatAmountRange = (minAmount: number, maxAmount: number) =>
+  `${formatCurrency(minAmount)} ~ ${formatCurrency(maxAmount)}`;
+
+const createDetailSections = (product: BankProductDetailData): DetailSection[] => [
+  {
+    title: '상품 특징',
+    description: product.depositFeat,
+  },
+  {
+    title: '가입 금액',
+    description: formatAmountRange(product.minAmount, product.maxAmount),
+  },
+  {
+    title: '가입 기간',
+    description: formatPeriod(product.period),
+  },
+  {
+    title: '최소 신용점수',
+    description: `${product.minCreditScore}점`,
+  },
+  {
+    title: '상품 설명',
+    description: product.content,
+  },
+  {
+    title: '이자 지급 방식',
+    description: product.interestMethodDescription,
+  },
+  {
+    title: '신용점수 상승',
+    description: `${product.increase}점`,
+  },
+];
+
 const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDetailPageProps) => {
-  const { productId } = useParams();
+  const { productId: routeProductId } = useParams();
   const location = useLocation();
-  const product = productId ? getBankProductById(productId) : undefined;
+  const routeMeta = routeProductId ? parseBankProductRouteId(routeProductId) : null;
+  const [product, setProduct] = useState<BankProductDetailData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
   const [isTermsAgreed, setIsTermsAgreed] = useState(() =>
-    productId ? getBankProductTermsAgreed(productId) : false
+    routeProductId ? getBankProductTermsAgreed(routeProductId) : false
   );
 
   useEffect(() => {
-    if (!productId) return;
-    setIsTermsAgreed(getBankProductTermsAgreed(productId));
-  }, [location.key, productId]);
+    if (!routeProductId) {
+      return;
+    }
 
-  if (!product) {
+    setIsTermsAgreed(getBankProductTermsAgreed(routeProductId));
+  }, [location.key, routeProductId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchProductDetail = async () => {
+      if (!routeMeta) {
+        setErrorMessage('상품 정보를 찾을 수 없어요.');
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage('');
+
+        const response =
+          routeMeta.category === 'deposit'
+            ? await getDepositProductDetail(routeMeta.productId)
+            : await getSavingProductDetail(routeMeta.productId);
+
+        if (!isMounted) {
+          return;
+        }
+
+        setProduct(response.data);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setErrorMessage('상품 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchProductDetail();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [routeMeta]);
+
+  if (!routeProductId || !routeMeta) {
     return <Navigate to="/child/bank-products" replace />;
   }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#fffdfa] pb-10">
+        <TopBar
+          title={routeMeta.category === 'deposit' ? '예금' : '적금'}
+          leftSlot={
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="이전으로 이동"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
+            >
+              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            </button>
+          }
+        />
+        <main className="mx-auto mt-4 max-w-[520px] px-6">
+          <p className="text-sm font-semibold text-[var(--yd-text-soft)]">상품 정보를 불러오고 있어요.</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!product || errorMessage) {
+    return (
+      <div className="min-h-screen bg-[#fffdfa] pb-10">
+        <TopBar
+          title={routeMeta.category === 'deposit' ? '예금' : '적금'}
+          leftSlot={
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="이전으로 이동"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
+            >
+              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            </button>
+          }
+        />
+        <main className="mx-auto mt-4 max-w-[520px] px-6">
+          <p className="text-sm font-semibold text-[#d55442]">
+            {errorMessage || '상품 정보를 불러오지 못했어요.'}
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  const detailSections = createDetailSections(product);
 
   return (
     <div className="min-h-screen bg-[#fffdfa] pb-10">
       <TopBar
-        title={product.category === 'deposit' ? '적금' : '예금'}
+        title={routeMeta.category === 'deposit' ? '예금' : '적금'}
         leftSlot={
           <button
             type="button"
             onClick={onBack}
-            aria-label="뒤로 가기"
+            aria-label="이전으로 이동"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'‹'}</span>
+            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
           </button>
         }
       />
 
       <main className="mx-auto mt-4 max-w-[520px]">
         <section className="bg-[linear-gradient(180deg,#fff0a8_0%,#fff9e4_100%)] px-6 py-6">
-          <p className="text-[1.55rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text-soft)]">
-            {product.headline}
+          <p className="text-[1.2rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text-soft)]">
+            {product.description}
           </p>
 
-          <div className="mt-5 flex items-start justify-between gap-3">
+          <div className="mt-5">
             <h2 className="text-[2rem] font-black tracking-[-0.05em] text-[var(--yd-text)]">
-              {product.productTitle}
+              {product.name}
             </h2>
-
-            <img src={product.heroImageUrl} alt="" className="h-44 w-44 object-contain" />
           </div>
 
           <div className="mt-4 rounded-[24px] border border-[rgba(63,44,28,0.16)] bg-white/92 px-5 py-5 shadow-[0_12px_28px_rgba(121,93,36,0.06)]">
             <dl className="space-y-5">
-              <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+              <div className="grid grid-cols-[84px_1fr] items-center gap-4">
                 <dt className="text-[1rem] font-black text-[var(--yd-text)]">금리</dt>
-                <dd className="text-[1.1rem] font-black text-[#6d95ff]">{product.highlightRate}</dd>
+                <dd className="text-[1.1rem] font-black text-[#6d95ff]">{formatRate(product.rate)}</dd>
               </div>
-              <div className="grid grid-cols-[64px_1fr] items-center gap-4">
-                <dt className="text-[1rem] font-black text-[var(--yd-text)]">기간</dt>
-                <dd className="text-[1.1rem] font-black text-[var(--yd-text)]">{product.highlightPeriod}</dd>
+              <div className="grid grid-cols-[84px_1fr] items-center gap-4">
+                <dt className="text-[1rem] font-black text-[var(--yd-text)]">가입 기간</dt>
+                <dd className="text-[1.1rem] font-black text-[var(--yd-text)]">
+                  {formatPeriod(product.period)}
+                </dd>
               </div>
-              <div className="grid grid-cols-[64px_1fr] items-center gap-4">
-                <dt className="text-[1rem] font-black text-[var(--yd-text)]">금액</dt>
+              <div className="grid grid-cols-[84px_1fr] items-center gap-4">
+                <dt className="text-[1rem] font-black text-[var(--yd-text)]">가입 금액</dt>
                 <dd className="text-[1.1rem] font-black leading-[1.5] text-[var(--yd-text)]">
-                  {product.highlightAmount}
+                  {formatAmountRange(product.minAmount, product.maxAmount)}
                 </dd>
               </div>
             </dl>
@@ -82,22 +227,14 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
         </section>
 
         <section className="divide-y divide-[rgba(63,44,28,0.08)] bg-white">
-          {product.detailSections.map((section) => (
+          {detailSections.map((section) => (
             <article key={section.title} className="px-6 py-5">
               <h3 className="text-[1.32rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
                 {section.title}
               </h3>
-              {Array.isArray(section.description) ? (
-                <ul className="mt-3 list-disc space-y-2 pl-6 text-[1.04rem] font-semibold leading-[1.7] text-[var(--yd-text)]">
-                  {section.description.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-[1.04rem] font-semibold leading-[1.7] text-[var(--yd-text)]">
-                  {section.description}
-                </p>
-              )}
+              <p className="mt-3 whitespace-pre-line text-[1.04rem] font-semibold leading-[1.7] text-[var(--yd-text)]">
+                {section.description}
+              </p>
             </article>
           ))}
         </section>
@@ -105,14 +242,14 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
         <div className="px-6 py-7">
           <button
             type="button"
-            onClick={() => onTermsClick?.(product.id)}
+            onClick={() => onTermsClick?.(routeProductId)}
             className="flex w-full items-center justify-between rounded-[14px] border border-[rgba(63,44,28,0.2)] bg-white px-5 py-4 text-left shadow-[0_10px_22px_rgba(121,93,36,0.05)]"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[rgba(255,231,138,0.28)] text-[1.3rem]">
-                <span>📄</span>
+                <span>약</span>
               </div>
-              <span className="text-[1rem] font-black text-[var(--yd-text)]">{product.termsTitle}</span>
+              <span className="text-[1rem] font-black text-[var(--yd-text)]">상품 약관 보기</span>
             </div>
             <span
               className={[
@@ -139,17 +276,15 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
             setIsSignupModalOpen(true);
           }}
         >
-          서명하기
+          가입하기
         </PrimaryButton>
       </div>
 
-      {productId ? (
-        <ChildBankProductSignupPage
-          open={isSignupModalOpen}
-          productId={productId}
-          onClose={() => setIsSignupModalOpen(false)}
-        />
-      ) : null}
+      <ChildBankProductSignupPage
+        open={isSignupModalOpen}
+        productId={routeProductId}
+        onClose={() => setIsSignupModalOpen(false)}
+      />
     </div>
   );
 };

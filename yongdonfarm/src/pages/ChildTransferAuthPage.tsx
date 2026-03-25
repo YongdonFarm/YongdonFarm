@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import PageHeader from '@/components/common/PageHeader';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import { checkUserPin } from '@/api/auth';
-import { submitTransfer } from '@/api/transfer';
+import { submitLoanRepaymentTransfer, submitTransfer } from '@/api/transfer';
 
 interface ChildTransferAuthPageProps {
   onBack?: () => void;
@@ -112,13 +112,24 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
       setErrorMessage('');
 
       await checkUserPin(authCode);
-      await submitTransfer({
-        withdrawalAccountNumber: state.senderAccountNumber ?? '',
-        depositAccountNumber: state.receiverAccountNumber ?? '',
-        amount: parseAmount(state.transferAmount),
-        withdrawalMemo: state.receiverName ?? '',
-        depositMemo: state.senderName ?? '',
-      });
+
+      if (state.source === 'granary-loan' && state.productId) {
+        await submitLoanRepaymentTransfer(state.productId, {
+          withdrawalAccountNumber: state.senderAccountNumber ?? '',
+          depositAccountNumber: state.receiverAccountNumber ?? '',
+          amount: parseAmount(state.transferAmount),
+          withdrawalMemo: '대출상환',
+          depositMemo: '대출상환',
+        });
+      } else {
+        await submitTransfer({
+          withdrawalAccountNumber: state.senderAccountNumber ?? '',
+          depositAccountNumber: state.receiverAccountNumber ?? '',
+          amount: parseAmount(state.transferAmount),
+          withdrawalMemo: state.receiverName ?? '',
+          depositMemo: state.senderName ?? '',
+        });
+      }
 
       setIsCompleted(true);
     } catch {

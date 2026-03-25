@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import scarecrowNormalIcon from '@/assets/icons/scarecrow-normal.png';
 import PrimaryButton from '@/components/common/PrimaryButton';
+import {
+  createDepositAccount,
+  createSavingAccount,
+  parseBankProductRouteId,
+} from '@/api/bankProducts';
+import { uploadPngFile } from '@/api/imageUpload';
 import { getBankProductById } from '@/constants/bankProductDetails';
 
 interface ChildBankProductSignupPageProps {
@@ -13,11 +19,20 @@ interface ChildBankProductSignupPageProps {
 interface ConfirmModalProps {
   open: boolean;
   message: string;
+  isSubmitting: boolean;
+  errorMessage: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-const ConfirmModal = ({ open, message, onCancel, onConfirm }: ConfirmModalProps) => {
+const ConfirmModal = ({
+  open,
+  message,
+  isSubmitting,
+  errorMessage,
+  onCancel,
+  onConfirm,
+}: ConfirmModalProps) => {
   if (!open) return null;
 
   return (
@@ -30,10 +45,15 @@ const ConfirmModal = ({ open, message, onCancel, onConfirm }: ConfirmModalProps)
           </p>
         </div>
 
+        {errorMessage ? (
+          <p className="mt-4 text-sm font-semibold text-[#d55442]">{errorMessage}</p>
+        ) : null}
+
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={onCancel}
+            disabled={isSubmitting}
             className="rounded-[12px] bg-[#e9e9e9] px-4 py-3 text-[1rem] font-black text-[var(--yd-text)]"
           >
             취소하기
@@ -41,14 +61,21 @@ const ConfirmModal = ({ open, message, onCancel, onConfirm }: ConfirmModalProps)
           <PrimaryButton
             type="button"
             className="rounded-[12px] py-3 text-[1rem] shadow-none"
+            disabled={isSubmitting}
             onClick={onConfirm}
           >
-            가입하기
+            {isSubmitting ? '가입 중...' : '가입하기'}
           </PrimaryButton>
         </div>
       </div>
     </div>
   );
+};
+
+const dataUrlToPngBlob = async (dataUrl: string) => {
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+  return new Blob([blob], { type: 'image/png' });
 };
 
 const ChildBankProductSignupPage = ({
@@ -58,17 +85,22 @@ const ChildBankProductSignupPage = ({
   onConfirm,
 }: ChildBankProductSignupPageProps) => {
   const product = getBankProductById(productId);
+  const routeMeta = parseBankProductRouteId(productId);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
   const [amount, setAmount] = useState(product?.initialAmountPlaceholder ?? '10000');
   const [hasSignature, setHasSignature] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setAmount(product?.initialAmountPlaceholder ?? '10000');
     setHasSignature(false);
     setIsConfirmModalOpen(false);
+    setIsSubmitting(false);
+    setErrorMessage('');
   }, [open, product?.initialAmountPlaceholder]);
 
   useEffect(() => {
@@ -98,7 +130,7 @@ const ChildBankProductSignupPage = ({
     context.clearRect(0, 0, width, height);
   }, [open]);
 
-  if (!open || !product) return null;
+  if (!open || !product || !routeMeta) return null;
 
   const getPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -121,6 +153,7 @@ const ChildBankProductSignupPage = ({
     context.beginPath();
     context.moveTo(point.x, point.y);
     setHasSignature(true);
+    setErrorMessage('');
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -149,6 +182,45 @@ const ChildBankProductSignupPage = ({
     setHasSignature(false);
   };
 
+  const handleConfirmSignup = async () => {
+    const canvas = canvasRef.current;
+    const initialAmount = Number(amount);
+
+    if (!canvas || !hasSignature || initialAmount <= 0 || isSubmitting) {
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setErrorMessage('');
+
+      const signatureBlob = await dataUrlToPngBlob(canvas.toDataURL('image/png'));
+      const uploadResult = await uploadPngFile(signatureBlob);
+
+      if (routeMeta.category === 'deposit') {
+        await createDepositAccount({
+          productId: routeMeta.productId,
+          initialAmount,
+          signImageUrl: uploadResult.publicUrl,
+        });
+      } else {
+        await createSavingAccount({
+          productId: routeMeta.productId,
+          initialAmount,
+          signImageUrl: uploadResult.publicUrl,
+        });
+      }
+
+      setIsConfirmModalOpen(false);
+      onClose();
+      onConfirm?.();
+    } catch {
+      setErrorMessage('가입을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <>
       <div className="fixed inset-0 z-[60] bg-[rgba(31,26,20,0.38)] px-4 py-6">
@@ -160,7 +232,7 @@ const ChildBankProductSignupPage = ({
               aria-label="닫기"
               className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
             >
-              <span className="text-3xl leading-none text-[var(--yd-text)]">{'‹'}</span>
+              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
             </button>
             <div className="w-10" />
           </div>
@@ -170,7 +242,7 @@ const ChildBankProductSignupPage = ({
               <h1 className="text-[1.6rem] font-black leading-[1.3] tracking-[-0.05em] text-[var(--yd-text)]">
                 {product.initialAmountLabel}
                 <br />
-                얼마를 이체하시겠어요?
+                얼마를 넣을까요?
               </h1>
               <p className="mt-1 text-[1rem] font-bold text-[rgba(63,44,28,0.45)]">
                 {product.availableBalanceText}
@@ -181,7 +253,10 @@ const ChildBankProductSignupPage = ({
                   type="text"
                   inputMode="numeric"
                   value={amount ? Number(amount).toLocaleString('ko-KR') : ''}
-                  onChange={(event) => setAmount(event.target.value.replace(/\D/g, ''))}
+                  onChange={(event) => {
+                    setAmount(event.target.value.replace(/\D/g, ''));
+                    setErrorMessage('');
+                  }}
                   className="w-full border-b-2 border-[rgba(63,44,28,0.68)] bg-transparent pb-3 text-[1.5rem] font-black text-[var(--yd-text)] outline-none"
                 />
               </label>
@@ -190,7 +265,7 @@ const ChildBankProductSignupPage = ({
             <section className="mt-10">
               <div className="flex items-center justify-between">
                 <h2 className="text-[1.35rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-                  서명 등록
+                  서명 입력
                 </h2>
                 {hasSignature ? (
                   <button
@@ -198,7 +273,7 @@ const ChildBankProductSignupPage = ({
                     onClick={handleClearSignature}
                     className="text-[0.95rem] font-black text-[var(--yd-text-soft)]"
                   >
-                    다시 쓰기
+                    다시 그리기
                   </button>
                 ) : null}
               </div>
@@ -224,6 +299,10 @@ const ChildBankProductSignupPage = ({
               </div>
             </section>
 
+            {errorMessage ? (
+              <p className="mt-4 text-sm font-semibold text-[#d55442]">{errorMessage}</p>
+            ) : null}
+
             <PrimaryButton
               type="button"
               className="mt-8 rounded-[12px] py-4 text-[1.15rem] shadow-none"
@@ -239,11 +318,15 @@ const ChildBankProductSignupPage = ({
       <ConfirmModal
         open={isConfirmModalOpen}
         message={product.confirmationMessage}
-        onCancel={() => setIsConfirmModalOpen(false)}
-        onConfirm={() => {
+        isSubmitting={isSubmitting}
+        errorMessage={errorMessage}
+        onCancel={() => {
+          if (isSubmitting) return;
           setIsConfirmModalOpen(false);
-          onClose();
-          onConfirm?.();
+          setErrorMessage('');
+        }}
+        onConfirm={() => {
+          void handleConfirmSignup();
         }}
       />
     </>

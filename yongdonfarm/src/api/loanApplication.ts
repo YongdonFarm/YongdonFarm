@@ -1,27 +1,23 @@
-import type { ApiResponse } from '@/api/types';
+import { apiFetch } from '@/api/client';
+import type { ApiEmptyResponse } from '@/api/types';
 
 export interface LoanApplicationPayload {
-  loanName: string;
-  amount: number;
-  signatureImageUrl: string;
-}
-
-export interface LoanApplicationResult {
-  loanId: string;
+  name: string;
+  principalAmount: number;
+  signImageUrl: string;
 }
 
 export const applyLoanApplication = async (
   payload: LoanApplicationPayload
-): Promise<ApiResponse<LoanApplicationResult>> => {
-  return new Promise((resolve) => {
-    window.setTimeout(() => {
-      resolve({
-        statusCode: 200,
-        message: 'OK',
-        data: {
-          loanId: `loan-${payload.loanName}-${payload.amount}`,
-        },
-      });
-    }, 300);
+): Promise<ApiEmptyResponse> => {
+  const response = await apiFetch('/loans', {
+    method: 'POST',
+    body: {
+      name: payload.name,
+      principalAmount: payload.principalAmount,
+      signImageUrl: payload.signImageUrl,
+    },
   });
+
+  return response.json() as Promise<ApiEmptyResponse>;
 };

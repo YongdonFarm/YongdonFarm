@@ -103,7 +103,7 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
       <div className="w-full max-w-[440px] rounded-[24px] bg-white p-5 shadow-[0_24px_60px_rgba(0,0,0,0.18)]">
         <div className="flex items-center justify-between">
           <h2 className="text-[1.35rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-            서명 등록
+            서명하기
           </h2>
           <button
             type="button"
@@ -147,7 +147,7 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
           disabled={!hasStroke}
           onClick={handleConfirm}
         >
-          서명하기
+          서명 완료
         </PrimaryButton>
       </div>
     </div>

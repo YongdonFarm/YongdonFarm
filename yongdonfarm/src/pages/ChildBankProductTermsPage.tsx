@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import TermsDetailLayout from '@/components/common/TermsDetailLayout';
 import {
-  getBankProductById,
-  setBankProductTermsAgreed,
-} from '@/constants/bankProductDetails';
+  getDepositProductTerms,
+  getSavingProductTerms,
+  parseBankProductRouteId,
+} from '@/api/bankProducts';
+import { setBankProductTermsAgreed } from '@/constants/bankProductDetails';
 
 interface ChildBankProductTermsPageProps {
   onBack?: () => void;
@@ -12,28 +15,81 @@ interface ChildBankProductTermsPageProps {
 }
 
 const ChildBankProductTermsPage = ({ onBack, onAgree }: ChildBankProductTermsPageProps) => {
-  const { productId } = useParams();
-  const product = productId ? getBankProductById(productId) : undefined;
+  const { productId: routeProductId } = useParams();
+  const routeMeta = routeProductId ? parseBankProductRouteId(routeProductId) : null;
+  const [terms, setTerms] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  if (!product) {
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchTerms = async () => {
+      if (!routeMeta) {
+        setErrorMessage('약관 정보를 찾을 수 없어요.');
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage('');
+
+        const response =
+          routeMeta.category === 'deposit'
+            ? await getDepositProductTerms(routeMeta.productId)
+            : await getSavingProductTerms(routeMeta.productId);
+
+        if (!isMounted) {
+          return;
+        }
+
+        setTerms(response.data.terms);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setErrorMessage('약관 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchTerms();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [routeMeta]);
+
+  if (!routeProductId || !routeMeta) {
     return <Navigate to="/child/bank-products" replace />;
   }
 
   const handleAgree = () => {
-    setBankProductTermsAgreed(product.id, true);
-    onAgree?.(product.id);
+    setBankProductTermsAgreed(routeProductId, true);
+    onAgree?.(routeProductId);
   };
 
   return (
     <TermsDetailLayout
-      title={product.termsData.title}
+      title="상품 약관"
       onBack={onBack}
       cardClassName="px-0 py-0"
       bodyContent={
         <div className="px-5 py-6">
-          <div className="whitespace-pre-wrap text-[0.98rem] font-semibold leading-8 text-[var(--yd-text)]">
-            {product.termsData.content}
-          </div>
+          {isLoading ? (
+            <p className="text-[0.98rem] font-semibold leading-8 text-[var(--yd-text-soft)]">
+              약관 정보를 불러오고 있어요.
+            </p>
+          ) : (
+            <div className="whitespace-pre-wrap text-[0.98rem] font-semibold leading-8 text-[var(--yd-text)]">
+              {errorMessage || terms}
+            </div>
+          )}
         </div>
       }
       footerContent={
@@ -41,6 +97,7 @@ const ChildBankProductTermsPage = ({ onBack, onAgree }: ChildBankProductTermsPag
           <PrimaryButton
             type="button"
             className="rounded-[14px] py-4 text-[1.15rem] shadow-none"
+            disabled={isLoading || Boolean(errorMessage)}
             onClick={handleAgree}
           >
             동의하기

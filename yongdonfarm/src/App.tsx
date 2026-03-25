@@ -180,7 +180,11 @@ function App() {
               onAccountHistoryClick={() => navigate('/child/account-history')}
               onCreditClick={() => navigate('/child/credit')}
               onTransferClick={() => navigate('/child/transfer')}
-              onRepaymentClick={() => navigate('/child/repayment')}
+              onRepaymentClick={() =>
+                navigate('/child/store', {
+                  state: { initialCategory: 'loan' },
+                })
+              }
               onProductPageClick={() => navigate('/child/bank-products')}
               onQuestClick={() => navigate('/child/quest')}
               onStoreClick={() => navigate('/child/store')}
@@ -276,6 +280,15 @@ function App() {
               onProductPageClick={() => navigate('/child/bank-products')}
               onQuestClick={() => navigate('/child/quest')}
               onProductClick={(productId) => navigate(`/child/store/${productId}`)}
+              onLoanRepaymentClick={(payload) =>
+                navigate('/child/repayment', {
+                  state: {
+                    source: 'granary-loan',
+                    productId: payload.productId,
+                    productName: payload.productName,
+                  },
+                })
+              }
             />
           ) : (
             <Navigate to={defaultPath} replace />

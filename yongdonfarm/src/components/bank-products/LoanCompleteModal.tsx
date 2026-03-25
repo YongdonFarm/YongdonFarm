@@ -19,7 +19,7 @@ const LoanCompleteModal = ({ open, loanName, loanAmount, onConfirm }: LoanComple
           <img src={scarecrowNormalIcon} alt="" className="h-20 w-20 shrink-0 object-contain" />
 
           <p className="whitespace-pre-line text-[1rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text)]">
-            {`${loanName} 대출이 완료되었어요.\n${formatCurrency(loanAmount)}이 마이 통장으로 곧 들어와요.`}
+            {`${loanName} 대출 신청이 완료되었어요.\n${formatCurrency(loanAmount)}이 심사 후 반영될 예정이에요.`}
           </p>
         </div>
 
