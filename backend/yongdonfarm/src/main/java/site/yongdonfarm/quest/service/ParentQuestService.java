@@ -27,6 +27,20 @@ public class ParentQuestService {
     private final ChildQuestRepository childQuestRepository;
 
     @Transactional
+    public void deletePublishedQuest(Long parentId, Long childId, Long questId) {
+        validateParentOwnsChild(parentId, childId);
+
+        ChildQuest childQuest = childQuestRepository.findByChild_IdAndQuestIdAndStatus(
+                        childId,
+                        questId,
+                        QuestStatus.WAIT
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_QUEST_NOT_FOUND));
+
+        childQuestRepository.delete(childQuest);
+    }
+
+    @Transactional
     public void publishQuest(Long parentId, Long childId, Long questId) {
         validateParentOwnsChild(parentId, childId);
 

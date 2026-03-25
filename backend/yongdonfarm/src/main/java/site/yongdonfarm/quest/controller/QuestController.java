@@ -17,6 +17,16 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 public class QuestController {
     private final ParentQuestService parentQuestService;
 
+    @DeleteMapping("/{questId}")
+    public ResponseBody<Void> deletePublishedQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId
+    ) {
+        parentQuestService.deletePublishedQuest(user.userId(), childId, questId);
+        return ResponseBody.success(null);
+    }
+
     @PostMapping("/{questId}")
     public ResponseBody<Void> publishQuest(
             @AuthenticationPrincipal AuthenticatedUser user,
