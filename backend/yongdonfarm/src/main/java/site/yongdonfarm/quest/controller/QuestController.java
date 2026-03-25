@@ -8,6 +8,7 @@ import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
 import site.yongdonfarm.quest.dto.request.ParentQuestUpdateRequest;
 import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
+import site.yongdonfarm.quest.dto.response.ParentQuestSearchResponse;
 import site.yongdonfarm.quest.service.ParentQuestService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
@@ -16,6 +17,18 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/parent/children/{childId}/quest")
 public class QuestController {
     private final ParentQuestService parentQuestService;
+
+    @GetMapping("/search")
+    public ResponseBody<ParentQuestSearchResponse> searchParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @RequestParam(required = false) String category
+    ) {
+        ParentQuestSearchResponse response =
+                parentQuestService.searchParentQuest(user.userId(), childId, category);
+
+        return ResponseBody.success(response);
+    }
 
     @DeleteMapping("/{questId}")
     public ResponseBody<Void> deletePublishedQuest(

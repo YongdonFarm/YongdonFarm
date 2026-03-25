@@ -7,15 +7,18 @@ import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
 import site.yongdonfarm.quest.dto.request.ParentQuestUpdateRequest;
-import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
+import site.yongdonfarm.quest.dto.response.*;
 import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.ParentQuest;
 import site.yongdonfarm.quest.entity.QuestStatus;
 import site.yongdonfarm.quest.repository.ChildQuestRepository;
 import site.yongdonfarm.quest.repository.ParentQuestRepository;
+import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +28,41 @@ public class ParentQuestService {
     private final UserRepository userRepository;
     private final ParentQuestRepository parentQuestRepository;
     private final ChildQuestRepository childQuestRepository;
+
+    public ParentQuestSearchResponse searchParentQuest(Long parentId, Long childId, String category) {
+        validateParentOwnsChild(parentId, childId);
+
+        Child child = childRepository.findById(childId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        List<QuestItemResponse> quest = parentQuestRepository.findQuestItems(parentId, category);
+
+        List<PublishedQuestItemResponse> waitQuests = childQuestRepository.findPublishedQuestItems(
+                childId,
+                category,
+                QuestStatus.WAIT
+        );
+
+        List<PublishedQuestItemResponse> active = childQuestRepository.findPublishedQuestItems(
+                childId,
+                category,
+                QuestStatus.ACTIVE
+        );
+
+        List<RequestQuestItemResponse> request = childQuestRepository.findRequestQuestItems(
+                childId,
+                category,
+                QuestStatus.REQUEST
+        );
+
+        return new ParentQuestSearchResponse(
+                child.getReviewScore(),
+                quest,
+                waitQuests,
+                active,
+                request
+        );
+    }
 
     @Transactional
     public void deletePublishedQuest(Long parentId, Long childId, Long questId) {
@@ -81,7 +119,7 @@ public class ParentQuestService {
                 request.reward()
         );
     }
-
+    @Transactional
     public void createParentQuest(Long parentId, Long childId, ParentQuestCreateRequest request) {
         validateParentOwnsChild(parentId, childId);
 
