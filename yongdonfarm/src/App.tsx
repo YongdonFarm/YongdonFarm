@@ -4,6 +4,7 @@ import AllowanceSettingPage from '@/pages/AllowanceSettingPage';
 import ChildAccountHistoryPage from '@/pages/ChildAccountHistoryPage';
 import ChildBankProductDetailPage from '@/pages/ChildBankProductDetailPage';
 import ChildBankProductTermsPage from '@/pages/ChildBankProductTermsPage';
+import ChildCreditPage from '@/pages/ChildCreditPage';
 import ChildBankProductsPage from '@/pages/ChildBankProductsPage';
 import ChildGranaryPage from '@/pages/ChildGranaryPage';
 import ChildGranaryProductHistoryPage from '@/pages/ChildGranaryProductHistoryPage';
@@ -141,8 +142,26 @@ function App() {
             <ChildHomePage
               childName={selectedChildName}
               onAccountHistoryClick={() => navigate('/child/account-history')}
+              onCreditClick={() => navigate('/child/credit')}
               onTransferClick={() => navigate('/child/transfer')}
               onRepaymentClick={() => navigate('/child/repayment')}
+              onProductPageClick={() => navigate('/child/bank-products')}
+              onQuestClick={() => navigate('/child/quest')}
+              onStoreClick={() => navigate('/child/store')}
+            />
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/child/credit"
+        element={
+          authRole === 'ROLE_CHILD' ? (
+            <ChildCreditPage
+              onBack={() => navigate('/child/home')}
+              onHomeClick={() => navigate('/child/home')}
               onProductPageClick={() => navigate('/child/bank-products')}
               onQuestClick={() => navigate('/child/quest')}
               onStoreClick={() => navigate('/child/store')}
