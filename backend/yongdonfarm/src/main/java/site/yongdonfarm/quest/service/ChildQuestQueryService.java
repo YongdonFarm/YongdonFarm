@@ -5,10 +5,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.quest.dto.request.ChildQuestReviewRequest;
 import site.yongdonfarm.quest.dto.response.ChildQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.ChildQuestSearchResponse;
 import site.yongdonfarm.quest.entity.ChildQuest;
+import site.yongdonfarm.quest.entity.ChildQuestImage;
 import site.yongdonfarm.quest.entity.QuestStatus;
+import site.yongdonfarm.quest.repository.ChildQuestImageRepository;
 import site.yongdonfarm.quest.repository.ChildQuestRepository;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.user.entity.Child;
@@ -23,6 +26,7 @@ public class ChildQuestQueryService {
 
     private final ChildReader childReader;
     private final ChildQuestRepository childQuestRepository;
+    private final ChildQuestImageRepository childQuestImageRepository;
 
     public ChildQuestSearchResponse searchQuests(AuthenticatedUser user, String status) {
         Long childId = user.userId();
@@ -53,6 +57,22 @@ public class ChildQuestQueryService {
         childQuest.updateStatus(targetStatus);
     }
 
+    @Transactional
+    public void requestQuestReview(Long childId, ChildQuestReviewRequest request) {
+        ChildQuest childQuest = childQuestRepository.findByChild_IdAndQuestId(childId, request.questId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_QUEST_NOT_FOUND));
+
+        validateReviewRequestStatus(childQuest);
+
+        childQuest.requestReview();
+
+        List<ChildQuestImage> images = request.imageUrl().stream()
+                .map(imageUrl -> ChildQuestImage.createChildQuestImage(childQuest, imageUrl))
+                .toList();
+
+        childQuestImageRepository.saveAll(images);
+    }
+
     private QuestStatus parseStatus(String status) {
         try {
             return QuestStatus.valueOf(status.toUpperCase());
@@ -74,6 +94,12 @@ public class ChildQuestQueryService {
 
         if (!canChange) {
             throw new GlobalException(ErrorCode.INVALID_QUEST_STATUS_CHANGE);
+        }
+    }
+
+    private void validateReviewRequestStatus(ChildQuest childQuest) {
+        if (childQuest.getStatus() != QuestStatus.ACTIVE) {
+            throw new GlobalException(ErrorCode.INVALID_REVIEW_REQUEST_STATUS);
         }
     }
 }

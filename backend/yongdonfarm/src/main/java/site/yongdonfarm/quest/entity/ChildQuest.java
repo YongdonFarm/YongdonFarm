@@ -90,4 +90,7 @@ public class ChildQuest extends BaseEntity {
     public void updateStatus(QuestStatus status) {
         this.status = status;
     }
+    public void requestReview() {
+        this.status = QuestStatus.REQUEST;
+    }
 }
