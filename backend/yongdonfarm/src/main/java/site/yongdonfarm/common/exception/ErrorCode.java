@@ -68,6 +68,8 @@ public enum ErrorCode {
     AI_CHAT_CACHE_SAVE_FAILED(INTERNAL_SERVER_ERROR, 8003, "AI 응답 캐시 저장에 실패했습니다."),
     AI_PROMPT_SERIALIZATION_FAILED(INTERNAL_SERVER_ERROR, 8004, "AI 프롬프트 생성 중 직렬화에 실패했습니다."),
 
+    LOAN_RATE_NOT_SET(BAD_REQUEST, 8100, "대출 금리가 설정되지 않았습니다."),
+
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
 
