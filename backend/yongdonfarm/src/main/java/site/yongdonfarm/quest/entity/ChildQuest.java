@@ -38,6 +38,9 @@ public class ChildQuest extends BaseEntity {
     @Column(name = "content")
     private String content;
 
+    @Column(name = "category", nullable = false)
+    private String category;
+
     @Column(name = "reward", nullable = false)
     private Long reward;
 
@@ -53,13 +56,14 @@ public class ChildQuest extends BaseEntity {
 
     @Builder(access = PRIVATE)
     private ChildQuest(User child, Long questId,
-                       String title, String content, Long reward,
+                       String title, String content, String category, Long reward,
                        QuestStatus status, Integer review,
                        LocalDateTime completeTime) {
         this.child = child;
         this.questId = questId;
         this.title = title;
         this.content = content;
+        this.category = category;
         this.reward = reward;
         this.status = status;
         this.review = review;
@@ -67,14 +71,26 @@ public class ChildQuest extends BaseEntity {
     }
 
     public static ChildQuest createChildQuest(User child, Long questId,
-                                    String title, String content, Long reward) {
+                                    String title, String content, String category, Long reward) {
         return ChildQuest.builder()
                 .child(child)
                 .questId(questId)
                 .title(title)
                 .content(content)
+                .category(category)
                 .reward(reward)
                 .status(QuestStatus.WAIT)
                 .build();
+    }
+
+    public void completeReview(Integer review) {
+        this.review = review;
+        this.status = QuestStatus.COMPLETE;
+    }
+    public void updateStatus(QuestStatus status) {
+        this.status = status;
+    }
+    public void requestReview() {
+        this.status = QuestStatus.REQUEST;
     }
 }
