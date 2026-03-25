@@ -116,6 +116,21 @@ public class SavingsService {
         }
     }
 
+    private List<SavingTransactionItemResponse> filterTransactions(
+            List<SavingTransactionItemResponse> transactions,
+            SavingTransactionType type
+    ) {
+        return switch (type) {
+            case ALL -> transactions;
+            case DEPOSIT -> transactions.stream()
+                    .filter(transaction -> transaction.amount() > 0)
+                    .toList();
+            case WITHDRAW -> transactions.stream()
+                    .filter(transaction -> transaction.amount() < 0)
+                    .toList();
+        };
+    }
+
     public SearchSavingTransactionResponse searchSavingTransactions(
             Long userId,
             Long savingId,
@@ -138,6 +153,24 @@ public class SavingsService {
                 matchedAccount.accountNo(),
                 transactions
         );
+    }
+
+    private List<SavingTransactionItemResponse> sortTransactions(
+            List<SavingTransactionItemResponse> transactions,
+            SavingTransactionSort sort
+    ) {
+        Comparator<SavingTransactionItemResponse> comparator = Comparator
+                .comparing(SavingTransactionItemResponse::tradeAt)
+                .thenComparing(SavingTransactionItemResponse::transactionId);
+
+        return switch (sort) {
+            case LATEST -> transactions.stream()
+                    .sorted(comparator.reversed())
+                    .toList();
+            case OLDEST -> transactions.stream()
+                    .sorted(comparator)
+                    .toList();
+        };
     }
 
     private User getUser(Long userId) {
@@ -180,7 +213,10 @@ public class SavingsService {
                 .map(rec -> mapSavingTransactions(rec, request.dateFrom(), request.dateTo()))
                 .orElse(List.of());
 
-        return transactionSort.sort(transactionType.filter(transactions));
+        List<SavingTransactionItemResponse> filteredTransactions =
+                filterTransactions(transactions, transactionType);
+
+        return sortTransactions(filteredTransactions, transactionSort);
     }
 
     @Transactional
