@@ -71,6 +71,9 @@ public enum ErrorCode {
     AI_PROMPT_SERIALIZATION_FAILED(INTERNAL_SERVER_ERROR, 8004, "AI 프롬프트 생성 중 직렬화에 실패했습니다."),
 
     LOAN_RATE_NOT_SET(BAD_REQUEST, 8100, "대출 금리가 설정되지 않았습니다."),
+    CHILD_LOAN_NOT_FOUND(NOT_FOUND, 8101, "대출 정보를 찾을 수 없습니다."),
+    INVALID_LOAN_STATUS(BAD_REQUEST, 8102, "승인할 수 없는 대출 상태입니다."),
+    FORBIDDEN_CHILD_ACCESS(FORBIDDEN, 8103, "해당 자녀에 대한 접근 권한이 없습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
