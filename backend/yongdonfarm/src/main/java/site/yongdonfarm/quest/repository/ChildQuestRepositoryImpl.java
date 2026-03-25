@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import site.yongdonfarm.quest.dto.response.ChildQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.PublishedQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.RequestQuestItemResponse;
+import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.QuestStatus;
 
 import java.util.List;
@@ -19,17 +20,9 @@ public class ChildQuestRepositoryImpl implements ChildQuestRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<ChildQuestItemResponse> findQuestItemsByChildIdAndStatus(Long childId, QuestStatus status) {
+    public List<ChildQuest> findQuestItemsByChildIdAndStatus(Long childId, QuestStatus status) {
         return queryFactory
-                .select(Projections.constructor(
-                        ChildQuestItemResponse.class,
-                        childQuest.questId,
-                        childQuest.title,
-                        childQuest.content,
-                        childQuest.category,
-                        childQuest.reward
-                ))
-                .from(childQuest)
+                .selectFrom(childQuest)
                 .where(
                         childQuest.child.id.eq(childId),
                         childQuest.status.eq(status)
