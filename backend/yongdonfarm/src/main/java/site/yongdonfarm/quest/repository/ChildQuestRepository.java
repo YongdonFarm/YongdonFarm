@@ -6,7 +6,7 @@ import site.yongdonfarm.quest.entity.QuestStatus;
 
 import java.util.Optional;
 
-public interface ChildQuestRepository extends JpaRepository<ChildQuest, Long> {
+public interface ChildQuestRepository extends JpaRepository<ChildQuest, Long>, ChildQuestRepositoryCustom {
     boolean existsByChild_IdAndQuestIdAndStatus(Long childId, Long questId, QuestStatus status);
     Optional<ChildQuest> findByChild_IdAndQuestIdAndStatus(Long childId, Long questId, QuestStatus status);
 }

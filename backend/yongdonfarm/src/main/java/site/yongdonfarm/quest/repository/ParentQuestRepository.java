@@ -5,6 +5,6 @@ import site.yongdonfarm.quest.entity.ParentQuest;
 
 import java.util.Optional;
 
-public interface ParentQuestRepository extends JpaRepository<ParentQuest, Long> {
+public interface ParentQuestRepository extends JpaRepository<ParentQuest, Long>, ParentQuestRepositoryCustom {
     Optional<ParentQuest> findByIdAndParentId(Long questId, Long parentId);
 }
