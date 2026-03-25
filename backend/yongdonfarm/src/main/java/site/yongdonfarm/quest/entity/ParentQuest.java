@@ -53,4 +53,19 @@ public class ParentQuest extends BaseEntity {
                 .reward(reward)
                 .build();
     }
+
+    public void update(String name, String content, String category, Long reward) {
+        if (name != null) {
+            this.name = name;
+        }
+        if (content != null) {
+            this.content = content;
+        }
+        if (category != null) {
+            this.category = category;
+        }
+        if (reward != null) {
+            this.reward = reward;
+        }
+    }
 }
