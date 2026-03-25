@@ -57,6 +57,7 @@ public class ParentQuestService {
                 parentQuest.getId(),
                 parentQuest.getName(),
                 parentQuest.getContent(),
+                parentQuest.getCategory(),
                 parentQuest.getReward()
         );
 
