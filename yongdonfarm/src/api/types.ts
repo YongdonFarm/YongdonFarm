@@ -3,3 +3,14 @@ export interface ApiResponse<T> {
   message: string
   data: T
 }
+
+export interface ApiEmptyResponse {
+  statusCode: number
+  message: string
+}
+
+export interface ApiErrorResponse {
+  statusCode: number
+  message: string
+  errorCode: number
+}

@@ -1,7 +1,5 @@
 import { API_BASE_URL } from '@/api/config'
 
-const DEFAULT_TIMEOUT_MS = 5000
-
 const createRequestUrl = (path: string) => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return `${API_BASE_URL}${normalizedPath}`
@@ -35,8 +33,8 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
 }
 
 export const apiFetch = async (path: string, options: ApiRequestOptions = {}) => {
-  const { body, headers, timeoutMs = DEFAULT_TIMEOUT_MS, ...restOptions } = options
-  const timeout = createTimeoutSignal(timeoutMs)
+  const { body, headers, timeoutMs, ...restOptions } = options
+  const timeout = typeof timeoutMs === 'number' ? createTimeoutSignal(timeoutMs) : null
   const isJsonBody =
     body !== null &&
     body !== undefined &&
@@ -54,7 +52,7 @@ export const apiFetch = async (path: string, options: ApiRequestOptions = {}) =>
         ...headers,
       },
       body: isJsonBody ? JSON.stringify(body) : body,
-      signal: timeout.signal,
+      signal: timeout?.signal,
     })
 
     if (!response.ok) {
@@ -62,8 +60,18 @@ export const apiFetch = async (path: string, options: ApiRequestOptions = {}) =>
     }
 
     return response
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(
+        typeof timeoutMs === 'number'
+          ? `API request timed out after ${timeoutMs}ms`
+          : 'API request was aborted',
+      )
+    }
+
+    throw error
   } finally {
-    timeout.clear()
+    timeout?.clear()
   }
 }
 

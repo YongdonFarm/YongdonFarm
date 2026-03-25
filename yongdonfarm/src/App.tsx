@@ -19,33 +19,64 @@ import DepositHistoryPage from '@/pages/DepositHistoryPage';
 import LandingPage from '@/pages/LandingPage';
 import ParentHomePage from '@/pages/ParentHomePage';
 import RoleSelectPage from '@/pages/RoleSelectPage';
-import { getKakaoAuthorizationUrl, submitUserPin } from '@/api/auth';
-import { mockCookieAuthState, type MockCookieRole } from '@/mocks/auth';
+import {
+  getKakaoAuthorizationUrl,
+  submitParentEmail,
+  submitUserPin,
+  submitUserRole,
+  type AppRole,
+} from '@/api/auth';
 
-const getDefaultPathByRole = (role: MockCookieRole) => {
+const DEFAULT_CHILD_NAME = '용돈이';
+
+const getDefaultPathByRole = (role: AppRole) => {
   if (role === null) return '/';
   if (role === 'ROLE_GUEST') return '/setup/pin';
   if (role === 'ROLE_CHILD') return '/child/home';
   return '/parent/home';
 };
 
+const getRoleFromPathname = (pathname: string): AppRole => {
+  if (
+    pathname === '/setup/pin' ||
+    pathname === '/role' ||
+    pathname === '/role/child-email'
+  ) {
+    return 'ROLE_GUEST';
+  }
+
+  if (pathname.startsWith('/child')) {
+    return 'ROLE_CHILD';
+  }
+
+  if (pathname.startsWith('/parent')) {
+    return 'ROLE_PARENT';
+  }
+
+  return null;
+};
+
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [authRole, setAuthRole] = useState<MockCookieRole>(mockCookieAuthState.role);
-  const [selectedChildName, setSelectedChildName] = useState<string>(mockCookieAuthState.childName);
+  const [authRole, setAuthRole] = useState<AppRole>(() => getRoleFromPathname(window.location.pathname));
+  const [selectedChildName, setSelectedChildName] = useState<string>(DEFAULT_CHILD_NAME);
+  const pathnameRole = getRoleFromPathname(location.pathname);
+  const effectiveRole = pathnameRole ?? authRole;
 
   useEffect(() => {
-    if (authRole === null && location.pathname === '/setup/pin') {
-      setAuthRole('ROLE_GUEST');
+    const pathnameRole = getRoleFromPathname(location.pathname);
+
+    if (pathnameRole !== authRole) {
+      setAuthRole(pathnameRole);
     }
   }, [authRole, location.pathname]);
 
-  const defaultPath = useMemo(() => getDefaultPathByRole(authRole), [authRole]);
+  const defaultPath = useMemo(() => getDefaultPathByRole(effectiveRole), [effectiveRole]);
 
   const roleSelectHandlers = {
-    onChildSetupComplete: (childName: string) => {
-      setSelectedChildName(childName);
+    onChildSetupComplete: async (parentEmail: string) => {
+      await submitParentEmail(parentEmail);
       setAuthRole('ROLE_CHILD');
       navigate('/child/home');
     },
@@ -59,7 +90,7 @@ function App() {
       <Route
         path="/"
         element={
-          authRole === null ? (
+          effectiveRole === null ? (
             <LandingPage
               kakaoLoginUrl={getKakaoAuthorizationUrl()}
               onKakaoLogin={() => {
@@ -75,7 +106,7 @@ function App() {
       <Route
         path="/setup/pin"
         element={
-          authRole === null || authRole === 'ROLE_GUEST' ? (
+          effectiveRole === null || effectiveRole === 'ROLE_GUEST' ? (
             <RoleSelectPage
               initialStep="pin"
               onPinComplete={async (pin) => {
@@ -92,11 +123,17 @@ function App() {
       <Route
         path="/role"
         element={
-          authRole === 'ROLE_GUEST' ? (
+          effectiveRole === 'ROLE_GUEST' ? (
             <RoleSelectPage
               initialStep="role"
-              onChildRoleSelect={() => navigate('/role/child-email')}
-              onParentSetupStart={roleSelectHandlers.onParentSetupStart}
+              onChildRoleSelect={async () => {
+                await submitUserRole('ROLE_CHILD');
+                navigate('/role/child-email');
+              }}
+              onParentSetupStart={async () => {
+                await submitUserRole('ROLE_PARENT');
+                roleSelectHandlers.onParentSetupStart();
+              }}
             />
           ) : (
             <Navigate to={defaultPath} replace />
@@ -107,7 +144,7 @@ function App() {
       <Route
         path="/role/child-email"
         element={
-          authRole === 'ROLE_GUEST' ? (
+          effectiveRole === 'ROLE_GUEST' ? (
             <RoleSelectPage
               initialStep="child-email"
               onChildSetupComplete={roleSelectHandlers.onChildSetupComplete}
@@ -121,7 +158,7 @@ function App() {
       <Route
         path="/parent/select-child"
         element={
-          authRole === 'ROLE_GUEST' || authRole === 'ROLE_PARENT' ? (
+          effectiveRole === 'ROLE_GUEST' || effectiveRole === 'ROLE_PARENT' ? (
             <ChildSelectPage
               onSelectComplete={(childName) => {
                 setSelectedChildName(childName);
@@ -138,9 +175,8 @@ function App() {
       <Route
         path="/child/home"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildHomePage
-              childName={selectedChildName}
               onAccountHistoryClick={() => navigate('/child/account-history')}
               onCreditClick={() => navigate('/child/credit')}
               onTransferClick={() => navigate('/child/transfer')}
@@ -158,7 +194,7 @@ function App() {
       <Route
         path="/child/credit"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildCreditPage
               onBack={() => navigate('/child/home')}
               onHomeClick={() => navigate('/child/home')}
@@ -175,7 +211,7 @@ function App() {
       <Route
         path="/child/quest"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildQuestPage
               reviewScore={3.4}
               onHomeClick={() => navigate('/child/home')}
@@ -191,7 +227,7 @@ function App() {
       <Route
         path="/child/bank-products"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildBankProductsPage
               onHomeClick={() => navigate('/child/home')}
               onStoreClick={() => navigate('/child/store')}
@@ -207,7 +243,7 @@ function App() {
       <Route
         path="/child/bank-products/:productId"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildBankProductDetailPage
               onBack={() => navigate('/child/bank-products')}
               onTermsClick={(productId) => navigate(`/child/bank-products/${productId}/terms`)}
@@ -221,7 +257,7 @@ function App() {
       <Route
         path="/child/bank-products/:productId/terms"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildBankProductTermsPage
               onBack={() => navigate(-1)}
               onAgree={(productId) => navigate(`/child/bank-products/${productId}`)}
@@ -235,7 +271,7 @@ function App() {
       <Route
         path="/child/store"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildGranaryPage
               onHomeClick={() => navigate('/child/home')}
               onProductPageClick={() => navigate('/child/bank-products')}
@@ -251,7 +287,7 @@ function App() {
       <Route
         path="/child/store/:productId"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildGranaryProductHistoryPage
               onBack={() => navigate('/child/store')}
               onTerminateConfirm={() => navigate('/child/store')}
@@ -285,7 +321,7 @@ function App() {
       <Route
         path="/child/store/:productId/terms"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildGranaryTermsPage childName={selectedChildName} onBack={() => navigate(-1)} />
           ) : (
             <Navigate to={defaultPath} replace />
@@ -296,7 +332,7 @@ function App() {
       <Route
         path="/child/transfer"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildTransferPage
               onBack={() => {
                 const state = (location.state ?? {}) as { source?: string; productId?: string };
@@ -326,7 +362,7 @@ function App() {
       <Route
         path="/child/transfer/auth"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
               onBack={() => navigate('/child/transfer')}
               onConfirm={() => {
@@ -349,7 +385,7 @@ function App() {
       <Route
         path="/child/repayment"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildRepaymentPage
               onBack={() => {
                 const state = (location.state ?? {}) as { source?: string; productId?: string };
@@ -379,7 +415,7 @@ function App() {
       <Route
         path="/child/repayment/auth"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
               onBack={() => navigate('/child/repayment')}
               onConfirm={() => {
@@ -402,7 +438,7 @@ function App() {
       <Route
         path="/child/account-history"
         element={
-          authRole === 'ROLE_CHILD' ? (
+          effectiveRole === 'ROLE_CHILD' ? (
             <ChildAccountHistoryPage
               childName={selectedChildName}
               onBack={() => navigate('/child/home')}
@@ -417,7 +453,7 @@ function App() {
       <Route
         path="/parent/home"
         element={
-          authRole === 'ROLE_PARENT' ? (
+          effectiveRole === 'ROLE_PARENT' ? (
             <ParentHomePage
               childName={selectedChildName}
               onExit={() => navigate('/parent/select-child')}
@@ -433,7 +469,7 @@ function App() {
       <Route
         path="/parent/allowance-setting"
         element={
-          authRole === 'ROLE_PARENT' ? (
+          effectiveRole === 'ROLE_PARENT' ? (
             <AllowanceSettingPage
               onBack={() => navigate('/parent/home')}
               onComplete={() => navigate('/parent/home')}
@@ -447,7 +483,7 @@ function App() {
       <Route
         path="/parent/deposit-history"
         element={
-          authRole === 'ROLE_PARENT' ? (
+          effectiveRole === 'ROLE_PARENT' ? (
             <DepositHistoryPage onBack={() => navigate('/parent/home')} />
           ) : (
             <Navigate to={defaultPath} replace />

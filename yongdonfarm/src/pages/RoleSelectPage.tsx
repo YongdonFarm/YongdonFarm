@@ -8,10 +8,10 @@ type Step = 'pin' | 'role' | 'child-email';
 
 interface RoleSelectPageProps {
   initialStep?: Step;
-  onPinComplete?: (pin: string) => void;
-  onChildRoleSelect?: () => void;
-  onChildSetupComplete?: (childName: string) => void;
-  onParentSetupStart?: () => void;
+  onPinComplete?: (pin: string) => void | Promise<void>;
+  onChildRoleSelect?: () => void | Promise<void>;
+  onChildSetupComplete?: (parentEmail: string) => void | Promise<void>;
+  onParentSetupStart?: () => void | Promise<void>;
 }
 
 const roleCards: Array<{
@@ -90,10 +90,13 @@ const RoleSelectPage = ({
   const [step, setStep] = useState<Step>(initialStep);
   const [parentEmail, setParentEmail] = useState('');
   const [pinCode, setPinCode] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [childEmailError, setChildEmailError] = useState('');
   const codeLength = 4;
 
   useEffect(() => {
     setStep(initialStep);
+    setChildEmailError('');
   }, [initialStep]);
 
   const handleCodeInput = (
@@ -101,6 +104,10 @@ const RoleSelectPage = ({
     code: string,
     setCode: Dispatch<SetStateAction<string>>
   ) => {
+    if (isSubmitting) {
+      return;
+    }
+
     if (value === 'delete') {
       setCode((prev) => prev.slice(0, -1));
       return;
@@ -111,6 +118,34 @@ const RoleSelectPage = ({
     }
 
     setCode((prev) => `${prev}${value}`);
+  };
+
+  const runStepAction = async (action?: () => void | Promise<void>) => {
+    if (!action || isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await action();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleChildSetupComplete = async () => {
+    if (!parentEmail) {
+      return;
+    }
+
+    setChildEmailError('');
+
+    try {
+      await runStepAction(() => onChildSetupComplete?.(parentEmail));
+    } catch {
+      setChildEmailError('부모를 찾을 수 없습니다');
+    }
   };
 
   const renderCodeDots = (code: string) => (
@@ -173,15 +208,15 @@ const RoleSelectPage = ({
 
       <button
         type="button"
-        disabled={code.length !== codeLength}
+        disabled={code.length !== codeLength || isSubmitting}
         onClick={onNext}
         className={`mt-4 w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${
-          code.length === codeLength
+          code.length === codeLength && !isSubmitting
             ? 'bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] text-[var(--yd-text)] shadow-[0_16px_28px_rgba(197,151,44,0.24)] hover:-translate-y-0.5'
             : 'cursor-not-allowed bg-[#e6dcc1] text-[#8d836d]'
         }`}
       >
-        다음
+        {isSubmitting ? '처리 중...' : '다음'}
       </button>
     </motion.section>
   );
@@ -208,7 +243,7 @@ const RoleSelectPage = ({
             {renderCodeDots(pinCode)}
           </motion.section>
 
-          {renderKeypad(pinCode, setPinCode, () => onPinComplete?.(pinCode))}
+          {renderKeypad(pinCode, setPinCode, () => runStepAction(() => onPinComplete?.(pinCode)))}
         </main>
       </div>
     );
@@ -241,23 +276,33 @@ const RoleSelectPage = ({
               <input
                 type="email"
                 value={parentEmail}
-                onChange={(event) => setParentEmail(event.target.value)}
+                disabled={isSubmitting}
+                onChange={(event) => {
+                  setParentEmail(event.target.value);
+                  if (childEmailError) {
+                    setChildEmailError('');
+                  }
+                }}
                 placeholder="parent@example.com"
                 className="w-full rounded-[24px] border border-[var(--yd-border)] bg-[rgba(255,250,240,0.9)] px-4 py-4 text-[13px] text-[var(--yd-text)] outline-none transition focus:border-[#d1a538] focus:ring-4 focus:ring-[#f4e2a2]"
               />
             </label>
 
+            {childEmailError ? (
+              <p className="mt-2 text-sm font-semibold text-[#d64545]">{childEmailError}</p>
+            ) : null}
+
             <button
               type="button"
-              disabled={!parentEmail}
-              onClick={() => onChildSetupComplete?.('김용돈')}
+              disabled={!parentEmail || isSubmitting}
+              onClick={handleChildSetupComplete}
               className={`mt-6 w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${
-                parentEmail
+                parentEmail && !isSubmitting
                   ? 'bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] text-[var(--yd-text)] shadow-[0_16px_28px_rgba(197,151,44,0.24)]'
                   : 'cursor-not-allowed bg-[#e6dcc1] text-[#8d836d]'
               }`}
             >
-              시작하기
+              {isSubmitting ? '처리 중...' : '시작하기'}
             </button>
           </motion.section>
         </main>
@@ -296,7 +341,11 @@ const RoleSelectPage = ({
                 initial={{ opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.08 * index, ease: 'easeOut' }}
-                onClick={() => setSelectedRole(card.role)}
+                onClick={() => {
+                  if (!isSubmitting) {
+                    setSelectedRole(card.role);
+                  }
+                }}
                 className={`relative overflow-hidden rounded-[30px] border bg-[rgba(255,250,242,0.86)] p-5 text-left shadow-[0_18px_34px_rgba(121,90,32,0.10)] transition-all duration-200 ${
                   isSelected
                     ? 'border-[#d4ac45] ring-4 ring-[#f2df9f]'
@@ -344,25 +393,27 @@ const RoleSelectPage = ({
         >
           <button
             type="button"
-            onClick={() => {
-              if (!selectedRole) return;
+            onClick={() =>
+              runStepAction(async () => {
+                if (!selectedRole) return;
 
-              if (selectedRole === 'child') {
-                setParentEmail('');
-                onChildRoleSelect?.();
-                return;
-              }
+                if (selectedRole === 'child') {
+                  setParentEmail('');
+                  await onChildRoleSelect?.();
+                  return;
+                }
 
-              onParentSetupStart?.();
-            }}
-            disabled={!selectedRole}
+                await onParentSetupStart?.();
+              })
+            }
+            disabled={!selectedRole || isSubmitting}
             className={`w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${
-              selectedRole
+              selectedRole && !isSubmitting
                 ? 'bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] text-[var(--yd-text)] shadow-[0_16px_28px_rgba(197,151,44,0.24)] hover:-translate-y-0.5'
                 : 'cursor-not-allowed bg-[#e6dcc1] text-[#8d836d]'
             }`}
           >
-            다음
+            {isSubmitting ? '처리 중...' : '다음'}
           </button>
         </motion.div>
       </main>

@@ -1,5 +1,9 @@
 import { API_BASE_URL } from '@/api/config'
 import { apiFetch } from '@/api/client'
+import type { ApiEmptyResponse } from '@/api/types'
+
+export type UserRole = 'ROLE_CHILD' | 'ROLE_PARENT'
+export type AppRole = UserRole | 'ROLE_GUEST' | null
 
 export const getAuthServerBaseUrl = () => API_BASE_URL
 
@@ -13,4 +17,22 @@ export const submitUserPin = async (pin: string) => {
   })
 
   return response
+}
+
+export const submitUserRole = async (role: UserRole): Promise<ApiEmptyResponse> => {
+  const response = await apiFetch('/users/role', {
+    method: 'POST',
+    body: { role },
+  })
+
+  return response.json() as Promise<ApiEmptyResponse>
+}
+
+export const submitParentEmail = async (email: string): Promise<ApiEmptyResponse> => {
+  const response = await apiFetch('/users/parent-email', {
+    method: 'POST',
+    body: { email },
+  })
+
+  return response.json() as Promise<ApiEmptyResponse>
 }
