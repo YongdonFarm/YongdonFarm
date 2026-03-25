@@ -6,10 +6,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.saving.dto.request.CreateSavingRequest;
-import site.yongdonfarm.saving.dto.response.SavingProductDetailResponse;
-import site.yongdonfarm.saving.dto.response.SavingProductListResponse;
-import site.yongdonfarm.saving.dto.response.SavingProductTermsResponse;
-import site.yongdonfarm.saving.dto.response.SavingTermsResponse;
+import site.yongdonfarm.saving.dto.request.SearchSavingTransactionRequest;
+import site.yongdonfarm.saving.dto.request.TerminateSavingRequest;
+import site.yongdonfarm.saving.dto.response.*;
 import site.yongdonfarm.saving.service.SavingsService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
@@ -18,6 +17,26 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/savings")
 public class SavingsController {
     private final SavingsService savingsService;
+
+    @PostMapping("/{savingId}/transactions/search")
+    public ResponseBody<SearchSavingTransactionResponse> searchSavingTransactions(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long savingId,
+            @Valid @RequestBody SearchSavingTransactionRequest request
+    ) {
+        SearchSavingTransactionResponse response =
+                savingsService.searchSavingTransactions(user.userId(), savingId, request);
+        return ResponseBody.success(response);
+    }
+
+    @PostMapping("/terminate")
+    public ResponseBody<Void> terminateSaving(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody TerminateSavingRequest request
+    ) {
+        savingsService.terminateSaving(user.userId(), request);
+        return ResponseBody.success(null);
+    }
 
     @PostMapping
     public ResponseBody<Void> createSaving(

@@ -21,13 +21,7 @@ public abstract class SsafyClient {
 
     protected <T, R> R post(SsafyApiSpec apiSpec, T request, Class<R> responseType) {
         try {
-            try {
-                log.info("SSAFY REQUEST [{}] : {}",
-                        apiSpec.getApiName(),
-                        objectMapper.writeValueAsString(request));
-            } catch (JsonProcessingException e) {
-                log.warn("SSAFY REQUEST 로깅 실패 api={}", apiSpec.getApiName(), e);
-            }
+            logRequest(apiSpec, request);
 
             R response = ssafyRestClient.post()
                     .uri(apiSpec.getPath())
@@ -35,16 +29,48 @@ public abstract class SsafyClient {
                     .retrieve()
                     .body(responseType);
 
+            logResponse(apiSpec, response);
+
             return requireResponseBody(apiSpec, response);
 
         } catch (RestClientResponseException e) {
+            logHttpError(apiSpec, e);
             throw handleHttpError(apiSpec, e);
         } catch (RestClientException e) {
+            log.error("SSAFY CLIENT ERROR [{}] : {}", apiSpec.getApiName(), e.getMessage(), e);
             throw new ExternalApiException(
                     apiSpec.getApiName(),
                     SsafyExternalErrorCode.CLIENT_ERROR
             );
         }
+    }
+
+    private <T> void logRequest(SsafyApiSpec apiSpec, T request) {
+        try {
+            log.info("SSAFY REQUEST [{}] : {}",
+                    apiSpec.getApiName(),
+                    objectMapper.writeValueAsString(request));
+        } catch (JsonProcessingException e) {
+            log.warn("SSAFY REQUEST 로깅 실패 api={}", apiSpec.getApiName(), e);
+        }
+    }
+
+    private <R> void logResponse(SsafyApiSpec apiSpec, R response) {
+        try {
+            log.info("SSAFY RESPONSE [{}] : {}",
+                    apiSpec.getApiName(),
+                    objectMapper.writeValueAsString(response));
+        } catch (JsonProcessingException e) {
+            log.warn("SSAFY RESPONSE 로깅 실패 api={}", apiSpec.getApiName(), e);
+        }
+    }
+
+    private void logHttpError(SsafyApiSpec apiSpec, RestClientResponseException e) {
+        log.error("SSAFY HTTP ERROR [{}] status={} body={}",
+                apiSpec.getApiName(),
+                e.getStatusCode(),
+                e.getResponseBodyAsString(),
+                e);
     }
 
     private <R> R requireResponseBody(SsafyApiSpec apiSpec, R response) {

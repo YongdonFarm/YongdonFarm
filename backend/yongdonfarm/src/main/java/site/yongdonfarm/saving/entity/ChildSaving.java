@@ -86,4 +86,7 @@ public class ChildSaving extends BaseEntity {
         this.rewardItem = rewardItem;
     }
     public void deleteRewardItem(){this.rewardItem = null;}
+    public void terminate() {
+        this.status = SavingStatus.TERMINATED;
+    }
 }

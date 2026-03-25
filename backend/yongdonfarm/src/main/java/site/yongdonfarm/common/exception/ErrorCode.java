@@ -29,10 +29,17 @@ public enum ErrorCode {
     IMAGE_FILE_SIZE_EXCEEDED(BAD_REQUEST, 1016, "이미지 파일 크기 제한을 초과했습니다."),
     IMAGE_EXTENSION_MISMATCH(BAD_REQUEST, 1017, "contentType과 확장자가 일치하지 않습니다."),
 
+    ALLOWANCE_NOT_SET(BAD_REQUEST, 1018, "정기 용돈이 설정되지 않았습니다."),
+    INVALID_PAYMENT_DAY(BAD_REQUEST, 1019, "용돈 지급일은 1일부터 28일 사이여야 합니다."),
+
     DEMAND_DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 2000, "수시입출금 계좌를 찾을 수 없습니다."),
     INVALID_DATE_RANGE(BAD_REQUEST, 2001, "조회 시작일은 종료일보다 이후일 수 없습니다."),
     INVALID_TRANSFER_ACCOUNT(BAD_REQUEST, 2002, "출금 계좌와 입금 계좌는 같을 수 없습니다."),
     FORBIDDEN_ACCOUNT_ACCESS(FORBIDDEN, 2003, "해당 출금 계좌에 대한 접근 권한이 없습니다."),
+
+
+    INVALID_TRANSACTION_TYPE(BAD_REQUEST, 3001, "유효하지 않은 거래 구분입니다."),
+    INVALID_SORT_TYPE(BAD_REQUEST, 3002, "유효하지 않은 정렬 방식입니다."),
 
     INVALID_GRANARY_TYPE(BAD_REQUEST, 4000,"유효하지 않은 보상 요청입니다."),
     DEPOSIT_NOT_FOUND(NOT_FOUND, 5000, "예금 상품을 찾을 수 없습니다."),
