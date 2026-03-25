@@ -28,21 +28,14 @@ public class ChildRepositoryImpl implements ChildRepositoryCustom {
                 .select(Projections.constructor(
                         ParentChildInfoResponse.class,
                         child.id,
-                        user.email,
+                        user.nickname,
                         user.profileImageUrl
                 ))
                 .from(child)
                 .join(child.childUser, user)
                 .where(child.parent.id.eq(parentId))
                 .orderBy(child.id.asc())
-                .fetch()
-                .stream()
-                .map(childInfo -> new ParentChildInfoResponse(
-                        childInfo.childId(),
-                        extractNickname(childInfo.nickname()),
-                        childInfo.profileImageUrl()
-                ))
-                .toList();
+                .fetch();
     }
 
     @Override
@@ -50,7 +43,7 @@ public class ChildRepositoryImpl implements ChildRepositoryCustom {
         ParentChildDetailResponse result = queryFactory
                 .select(Projections.constructor(
                         ParentChildDetailResponse.class,
-                        user.email,
+                        user.nickname,
                         child.amount,
                         JPAExpressions
                                 .select(
@@ -86,22 +79,6 @@ public class ChildRepositoryImpl implements ChildRepositoryCustom {
                 .where(child.id.eq(childId))
                 .fetchOne();
 
-        if (result == null) {
-            return Optional.empty();
-        }
-
-        return Optional.of(new ParentChildDetailResponse(
-                extractNickname(result.childName()),
-                result.amount(),
-                result.totalLoan(),
-                result.creditScore(),
-                result.waitLoanCount(),
-                result.waitQuestCount()
-        ));
-    }
-
-
-    private String extractNickname(String email) {
-        return email.substring(0, email.indexOf("@"));
+        return Optional.ofNullable(result);
     }
 }

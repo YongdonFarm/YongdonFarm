@@ -26,7 +26,7 @@ public class ParentQueryService {
         List<ParentChildInfoResponse> children = childRepository.findChildInfosByParentId(userId);
 
         return new ParentMeResponse(
-                extractNickname(parent.getEmail()),
+                parent.getNickname(),
                 parent.getProfileImageUrl(),
                 children
         );
@@ -43,9 +43,5 @@ public class ParentQueryService {
         if (!childRepository.existsByIdAndParent_Id(childId, parentId)) {
             throw new GlobalException(ErrorCode.CHILD_NOT_FOUND);
         }
-    }
-
-    private String extractNickname(String email) {
-        return email.substring(0, email.indexOf("@"));
     }
 }
