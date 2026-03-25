@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import { applyLoanApplication } from '@/api/loanApplication';
-import {
-  calculateMonthlyInterest,
-  formatCurrency,
-} from '@/constants/bankProducts';
+import { calculateMonthlyInterest, formatCurrency } from '@/constants/bankProducts';
 import LoanCompleteModal from '@/components/bank-products/LoanCompleteModal';
 import LoanSignatureModal from '@/components/bank-products/LoanSignatureModal';
 
 interface LoanApplicationSectionProps {
+  loanRate: number;
   onApplyComplete?: () => void;
 }
 
-const LoanApplicationSection = ({ onApplyComplete }: LoanApplicationSectionProps) => {
+const LoanApplicationSection = ({ loanRate, onApplyComplete }: LoanApplicationSectionProps) => {
   const [loanName, setLoanName] = useState('');
   const [loanAmountInput, setLoanAmountInput] = useState('');
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
@@ -22,7 +20,10 @@ const LoanApplicationSection = ({ onApplyComplete }: LoanApplicationSectionProps
 
   const loanAmount = Number(loanAmountInput || 0);
   const isLoanFormValid = loanName.trim().length > 0 && loanAmount > 0;
-  const monthlyInterest = useMemo(() => calculateMonthlyInterest(loanAmount), [loanAmount]);
+  const monthlyInterest = useMemo(
+    () => calculateMonthlyInterest(loanAmount, loanRate / 100),
+    [loanAmount, loanRate]
+  );
 
   const resetLoanFlow = () => {
     setLoanName('');
@@ -123,7 +124,7 @@ const LoanApplicationSection = ({ onApplyComplete }: LoanApplicationSectionProps
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[1rem] font-black text-[var(--yd-text-soft)]">현재 대출 이자</p>
-              <p className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">연 3%</p>
+              <p className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">{`연 ${loanRate}%`}</p>
             </div>
 
             <label className="block">

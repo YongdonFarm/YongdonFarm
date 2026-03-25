@@ -1,16 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import questStage1Image from '@/assets/icons/quest-1.png';
 import questStage2Image from '@/assets/icons/quest-2.png';
 import questStage3Image from '@/assets/icons/quest-3.png';
 import questStage4Image from '@/assets/icons/quest-4.png';
 import questStage5Image from '@/assets/icons/quest-5.png';
+import { getQuests, type ApiQuestStatus, type QuestResponseItem } from '@/api/quest';
 import CategoryChip from '@/components/bank-products/CategoryChip';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
 import QuestCard from '@/components/quest/QuestCard';
 import QuestReviewModal from '@/components/quest/QuestReviewModal';
 import {
-  questItems,
   questStatusOptions,
   type QuestItem,
   type QuestStatus,
@@ -19,11 +19,25 @@ import {
 import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildQuestPageProps {
-  reviewScore?: number;
   onHomeClick?: () => void;
   onProductPageClick?: () => void;
   onStoreClick?: () => void;
 }
+
+interface QuestStatusData {
+  reviewScore: number;
+  quests: QuestItem[];
+}
+
+const emptyQuestStatusData: QuestStatusData = {
+  reviewScore: 0,
+  quests: [],
+};
+
+const apiStatusByTab: Record<Exclude<QuestStatus, 'done'>, ApiQuestStatus> = {
+  before: 'WAIT',
+  doing: 'ACTIVE',
+};
 
 const getQuestStageImage = (reviewScore: number) => {
   if (reviewScore < 1) return questStage1Image;
@@ -33,20 +47,138 @@ const getQuestStageImage = (reviewScore: number) => {
   return questStage5Image;
 };
 
-const ChildQuestPage = ({
-  reviewScore = 3.4,
-  onHomeClick,
-  onProductPageClick,
-  onStoreClick,
-}: ChildQuestPageProps) => {
+const mapQuestItem = (item: QuestResponseItem, status: QuestStatus): QuestItem => {
+  const rewardAmountText = `${item.reward.toLocaleString('ko-KR')}원`;
+
+  if (status === 'before') {
+    return {
+      id: String(item.questId),
+      title: item.title,
+      description: item.content,
+      rewardText: `${rewardAmountText} 보상`,
+      tag: item.category,
+      status,
+      primaryActionLabel: '시작하기',
+    };
+  }
+
+  if (status === 'doing') {
+    return {
+      id: String(item.questId),
+      title: item.title,
+      description: item.content,
+      rewardText: `${rewardAmountText} 보상`,
+      tag: item.category,
+      status,
+      secondaryActionLabel: '취소하기',
+      primaryActionLabel: '완료하기',
+    };
+  }
+
+  return {
+    id: String(item.questId),
+    title: item.title,
+    description: item.content,
+    rewardText:
+      typeof item.review === 'number'
+        ? `${rewardAmountText} 지급완료`
+        : `${rewardAmountText} 지급 대기 중...`,
+    tag: item.category,
+    status,
+    completedDate: item.completedTime ? `완료 일자 - ${item.completedTime}` : undefined,
+    primaryActionLabel: typeof item.review === 'number' ? undefined : '리뷰 대기중...',
+    rating: item.review,
+  };
+};
+
+const ChildQuestPage = ({ onHomeClick, onProductPageClick, onStoreClick }: ChildQuestPageProps) => {
   const [selectedStatus, setSelectedStatus] = useState<QuestStatus>('before');
   const [activeQuest, setActiveQuest] = useState<QuestItem | null>(null);
   const [reviewImages, setReviewImages] = useState<Record<string, QuestUploadImage[]>>({});
+  const [questDataByStatus, setQuestDataByStatus] = useState<Record<QuestStatus, QuestStatusData>>({
+    before: emptyQuestStatusData,
+    doing: emptyQuestStatusData,
+    done: emptyQuestStatusData,
+  });
+  const [loadedStatuses, setLoadedStatuses] = useState<Record<QuestStatus, boolean>>({
+    before: false,
+    doing: false,
+    done: false,
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const visibleQuests = useMemo(
-    () => questItems.filter((item) => item.status === selectedStatus),
-    [selectedStatus]
-  );
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchQuests = async () => {
+      if (loadedStatuses[selectedStatus]) {
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage('');
+
+        if (selectedStatus === 'done') {
+          const [requestResponse, completeResponse] = await Promise.all([
+            getQuests('REQUEST'),
+            getQuests('COMPLETE'),
+          ]);
+
+          if (!isMounted) {
+            return;
+          }
+
+          setQuestDataByStatus((current) => ({
+            ...current,
+            done: {
+              reviewScore: requestResponse.data.reviewScore,
+              quests: [
+                ...requestResponse.data.quests.map((item) => mapQuestItem(item, 'done')),
+                ...completeResponse.data.quests.map((item) => mapQuestItem(item, 'done')),
+              ],
+            },
+          }));
+        } else {
+          const response = await getQuests(apiStatusByTab[selectedStatus]);
+
+          if (!isMounted) {
+            return;
+          }
+
+          setQuestDataByStatus((current) => ({
+            ...current,
+            [selectedStatus]: {
+              reviewScore: response.data.reviewScore,
+              quests: response.data.quests.map((item) => mapQuestItem(item, selectedStatus)),
+            },
+          }));
+        }
+
+        setLoadedStatuses((current) => ({
+          ...current,
+          [selectedStatus]: true,
+        }));
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setErrorMessage('심부름 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchQuests();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [loadedStatuses, selectedStatus]);
 
   const tabItems = useMemo(
     () =>
@@ -103,7 +235,9 @@ const ChildQuestPage = ({
     });
   };
 
+  const visibleQuests = questDataByStatus[selectedStatus].quests;
   const activeQuestImages = activeQuest ? reviewImages[activeQuest.id] ?? [] : [];
+  const reviewScore = questDataByStatus[selectedStatus].reviewScore;
   const questStageImage = getQuestStageImage(Math.max(0, Math.min(reviewScore, 5)));
 
   return (
@@ -134,6 +268,18 @@ const ChildQuestPage = ({
         </div>
 
         <section className="mt-7 space-y-4">
+          {errorMessage ? (
+            <div className="rounded-[20px] border border-[rgba(214,69,69,0.18)] bg-[rgba(255,242,242,0.9)] px-4 py-3 text-sm font-semibold text-[#c24343]">
+              {errorMessage}
+            </div>
+          ) : null}
+
+          {isLoading && visibleQuests.length === 0 ? (
+            <div className="rounded-[20px] border border-[rgba(63,44,28,0.12)] bg-white px-4 py-5 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
+              심부름 정보를 불러오는 중이에요.
+            </div>
+          ) : null}
+
           {visibleQuests.map((item) => (
             <QuestCard key={item.id} item={item} onCompleteClick={() => setActiveQuest(item)} />
           ))}

@@ -8,8 +8,6 @@ export interface ProductOffer {
 }
 
 export const initialVisibleCount = 4;
-export const annualLoanRate = 0.03;
-
 export const depositOffers: ProductOffer[] = [
   '기본 쌀가마니 예금',
   '단기 속성 볏단 예금',
@@ -47,5 +45,5 @@ export const savingOffers: ProductOffer[] = Array.from({ length: 16 }, (_, index
 
 export const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
-export const calculateMonthlyInterest = (amount: number) =>
+export const calculateMonthlyInterest = (amount: number, annualLoanRate: number) =>
   Math.round((amount * annualLoanRate) / 12);

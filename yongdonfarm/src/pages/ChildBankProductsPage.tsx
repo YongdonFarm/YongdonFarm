@@ -4,7 +4,15 @@ import LoanApplicationSection from '@/components/bank-products/LoanApplicationSe
 import MoreButton from '@/components/bank-products/MoreButton';
 import ProductOfferCard from '@/components/bank-products/ProductOfferCard';
 import BottomTabBar from '@/components/common/BottomTabBar';
-import { depositOffers, initialVisibleCount, savingOffers } from '@/constants/bankProducts';
+import {
+  getDepositProducts,
+  getLoanRate,
+  getSavingProducts,
+  type BankProductListData,
+  type BankProductListItem,
+} from '@/api/bankProducts';
+import type { ProductOffer } from '@/constants/bankProducts';
+import { initialVisibleCount } from '@/constants/bankProducts';
 import { granaryCategoryLabels, type GranaryCategory } from '@/constants/granary';
 import { createChildHomeTabs } from '@/constants/navigation';
 
@@ -16,7 +24,64 @@ interface ChildBankProductsPageProps {
   onProductClick?: (productId: string) => void;
 }
 
+interface ProductSectionState {
+  products: ProductOffer[];
+  totalCount: number;
+  visibleCount: number;
+  nextCursor: number;
+  hasNext: boolean;
+  isLoading: boolean;
+  hasFetched: boolean;
+}
+
 const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
+const FALLBACK_LOAN_RATE = 3;
+const USE_LOAN_RATE_FALLBACK = true;
+
+const createEmptySectionState = (): ProductSectionState => ({
+  products: [],
+  totalCount: 0,
+  visibleCount: initialVisibleCount,
+  nextCursor: 0,
+  hasNext: false,
+  isLoading: false,
+  hasFetched: false,
+});
+
+const formatAmountRange = (minAmount: number, maxAmount: number) =>
+  `가입금액 (최소) ${minAmount.toLocaleString('ko-KR')}원 ~ (최대) ${maxAmount.toLocaleString('ko-KR')}원`;
+
+const formatPeriod = (period: number) => `가입기간 ${period}일`;
+const formatRate = (rate: number) => `연 ${rate}%`;
+
+const mapProductToOffer = (
+  category: 'deposit' | 'saving',
+  product: BankProductListItem
+): ProductOffer => ({
+  id: `${category}-offer-${product.productId}`,
+  name: product.name,
+  description: product.content,
+  amountText: formatAmountRange(product.minAmount, product.maxAmount),
+  periodText: formatPeriod(product.period),
+  rateText: formatRate(product.rate),
+});
+
+const mergeSectionState = (
+  currentState: ProductSectionState,
+  data: BankProductListData,
+  category: 'deposit' | 'saving'
+): ProductSectionState => ({
+  products: [
+    ...currentState.products,
+    ...data.productList.map((product) => mapProductToOffer(category, product)),
+  ],
+  totalCount: data.totalCount,
+  visibleCount: currentState.products.length === 0 ? data.currentCount : currentState.visibleCount,
+  nextCursor: currentState.nextCursor + data.currentCount,
+  hasNext: data.hasNext,
+  isLoading: false,
+  hasFetched: true,
+});
 
 const ChildBankProductsPage = ({
   onHomeClick,
@@ -26,13 +91,107 @@ const ChildBankProductsPage = ({
   onProductClick,
 }: ChildBankProductsPageProps) => {
   const [selectedCategory, setSelectedCategory] = useState<GranaryCategory>('deposit');
-  const [isDepositExpanded, setIsDepositExpanded] = useState(false);
-  const [isSavingExpanded, setIsSavingExpanded] = useState(false);
+  const [depositSection, setDepositSection] = useState<ProductSectionState>(createEmptySectionState);
+  const [savingSection, setSavingSection] = useState<ProductSectionState>(createEmptySectionState);
+  const [loanRate, setLoanRate] = useState(FALLBACK_LOAN_RATE);
+  const [hasFetchedLoanRate, setHasFetchedLoanRate] = useState(USE_LOAN_RATE_FALLBACK);
+  const [isLoanRateLoading, setIsLoanRateLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const sectionRefs = useRef<Record<GranaryCategory, HTMLElement | null>>({
     deposit: null,
     saving: null,
     loan: null,
   });
+
+  const tabItems = createChildHomeTabs({
+    activeKey: 'allowance',
+    onTabClick: (key) => {
+      if (key === 'home') onHomeClick?.();
+      if (key === 'quest') onQuestClick?.();
+      if (key === 'store') onStoreClick?.();
+    },
+  });
+
+  const visibleDepositOffers = depositSection.products.slice(0, depositSection.visibleCount);
+  const visibleSavingOffers = savingSection.products.slice(0, savingSection.visibleCount);
+  const isDepositExpanded =
+    depositSection.totalCount > 0 && depositSection.visibleCount >= depositSection.totalCount;
+  const isSavingExpanded =
+    savingSection.totalCount > 0 && savingSection.visibleCount >= savingSection.totalCount;
+
+  const fetchDepositSection = async (cursor = 0) => {
+    setDepositSection((currentState) => ({ ...currentState, isLoading: true }));
+
+    try {
+      const response = await getDepositProducts(cursor);
+
+      setDepositSection((currentState) =>
+        mergeSectionState(cursor === 0 ? createEmptySectionState() : currentState, response.data, 'deposit')
+      );
+    } catch {
+      setDepositSection((currentState) => ({ ...currentState, isLoading: false }));
+      setErrorMessage('금융상품 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
+  const fetchSavingSection = async (cursor = 0) => {
+    setSavingSection((currentState) => ({ ...currentState, isLoading: true }));
+
+    try {
+      const response = await getSavingProducts(cursor);
+
+      setSavingSection((currentState) =>
+        mergeSectionState(cursor === 0 ? createEmptySectionState() : currentState, response.data, 'saving')
+      );
+    } catch {
+      setSavingSection((currentState) => ({ ...currentState, isLoading: false }));
+      setErrorMessage('금융상품 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
+  const fetchLoanRateSection = async () => {
+    if (USE_LOAN_RATE_FALLBACK) {
+      setLoanRate(FALLBACK_LOAN_RATE);
+      setHasFetchedLoanRate(true);
+      return;
+    }
+
+    setIsLoanRateLoading(true);
+
+    try {
+      const response = await getLoanRate();
+      setLoanRate(response.data.loanRate);
+      setHasFetchedLoanRate(true);
+    } catch {
+      setErrorMessage('대출 금리 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setIsLoanRateLoading(false);
+    }
+  };
+
+  const ensureCategoryData = (category: GranaryCategory) => {
+    if (category === 'deposit') {
+      if (!depositSection.hasFetched && !depositSection.isLoading) {
+        void fetchDepositSection(0);
+      }
+      return;
+    }
+
+    if (category === 'saving') {
+      if (!savingSection.hasFetched && !savingSection.isLoading) {
+        void fetchSavingSection(0);
+      }
+      return;
+    }
+
+    if (!hasFetchedLoanRate && !isLoanRateLoading) {
+      void fetchLoanRateSection();
+    }
+  };
+
+  useEffect(() => {
+    ensureCategoryData('deposit');
+  }, []);
 
   useEffect(() => {
     const observers = categories
@@ -45,6 +204,7 @@ const ChildBankProductsPage = ({
             entries.forEach((entry) => {
               if (entry.isIntersecting) {
                 setSelectedCategory(category);
+                ensureCategoryData(category);
               }
             });
           },
@@ -62,36 +222,59 @@ const ChildBankProductsPage = ({
     return () => {
       observers.forEach((observer) => observer?.disconnect());
     };
-  }, []);
-
-  const tabItems = createChildHomeTabs({
-    activeKey: 'allowance',
-    onTabClick: (key) => {
-      if (key === 'home') onHomeClick?.();
-      if (key === 'quest') onQuestClick?.();
-      if (key === 'store') onStoreClick?.();
-    },
-  });
-
-  const visibleDepositOffers = isDepositExpanded
-    ? depositOffers
-    : depositOffers.slice(0, initialVisibleCount);
-  const visibleSavingOffers = isSavingExpanded
-    ? savingOffers
-    : savingOffers.slice(0, initialVisibleCount);
+  }, [depositSection.hasFetched, depositSection.isLoading, hasFetchedLoanRate, isLoanRateLoading, savingSection.hasFetched, savingSection.isLoading]);
 
   const scrollToCategory = (category: GranaryCategory) => {
     setSelectedCategory(category);
+    ensureCategoryData(category);
     sectionRefs.current[category]?.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
     });
   };
 
+  const loadMoreProducts = async (category: 'deposit' | 'saving') => {
+    const section = category === 'deposit' ? depositSection : savingSection;
+    const setSection = category === 'deposit' ? setDepositSection : setSavingSection;
+    const fetchProducts = category === 'deposit' ? getDepositProducts : getSavingProducts;
+
+    if (section.visibleCount >= section.totalCount) {
+      setSection((currentState) => ({
+        ...currentState,
+        visibleCount: initialVisibleCount,
+      }));
+      return;
+    }
+
+    const nextVisibleCount = Math.min(section.visibleCount + initialVisibleCount, section.totalCount);
+
+    if (section.products.length >= nextVisibleCount || !section.hasNext) {
+      setSection((currentState) => ({
+        ...currentState,
+        visibleCount: nextVisibleCount,
+      }));
+      return;
+    }
+
+    setSection((currentState) => ({ ...currentState, isLoading: true }));
+
+    try {
+      const response = await fetchProducts(section.nextCursor);
+
+      setSection((currentState) => ({
+        ...mergeSectionState(currentState, response.data, category),
+        visibleCount: nextVisibleCount,
+      }));
+    } catch {
+      setSection((currentState) => ({ ...currentState, isLoading: false }));
+      setErrorMessage('금융상품 정보를 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-transparent pb-32">
       <div className="sticky top-0 z-30 border-b border-[rgba(63,44,28,0.08)] bg-[rgba(255,250,242,0.96)] shadow-[0_10px_24px_rgba(121,93,36,0.06)] backdrop-blur">
-        <div className="mx-auto max-w-[500px] px-4 pt-5 pb-3">
+        <div className="mx-auto max-w-[500px] px-4 pb-3 pt-5">
           <header>
             <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">금융상품</h1>
           </header>
@@ -110,6 +293,12 @@ const ChildBankProductsPage = ({
       </div>
 
       <main className="mx-auto mt-4 max-w-[500px] space-y-6 px-4">
+        {errorMessage ? (
+          <div className="rounded-[20px] border border-[rgba(214,69,69,0.18)] bg-[rgba(255,242,242,0.9)] px-4 py-3 text-sm font-semibold text-[#c24343]">
+            {errorMessage}
+          </div>
+        ) : null}
+
         <section
           ref={(element) => {
             sectionRefs.current.deposit = element;
@@ -124,12 +313,16 @@ const ChildBankProductsPage = ({
             ))}
           </div>
 
-          <MoreButton
-            visibleCount={visibleDepositOffers.length}
-            totalCount={depositOffers.length}
-            expanded={isDepositExpanded}
-            onClick={() => setIsDepositExpanded((current) => !current)}
-          />
+          {!depositSection.isLoading &&
+          depositSection.totalCount > initialVisibleCount &&
+          depositSection.products.length > 0 ? (
+            <MoreButton
+              visibleCount={visibleDepositOffers.length}
+              totalCount={depositSection.totalCount}
+              expanded={isDepositExpanded}
+              onClick={() => void loadMoreProducts('deposit')}
+            />
+          ) : null}
         </section>
 
         <section
@@ -146,12 +339,16 @@ const ChildBankProductsPage = ({
             ))}
           </div>
 
-          <MoreButton
-            visibleCount={visibleSavingOffers.length}
-            totalCount={savingOffers.length}
-            expanded={isSavingExpanded}
-            onClick={() => setIsSavingExpanded((current) => !current)}
-          />
+          {!savingSection.isLoading &&
+          savingSection.totalCount > initialVisibleCount &&
+          savingSection.products.length > 0 ? (
+            <MoreButton
+              visibleCount={visibleSavingOffers.length}
+              totalCount={savingSection.totalCount}
+              expanded={isSavingExpanded}
+              onClick={() => void loadMoreProducts('saving')}
+            />
+          ) : null}
         </section>
 
         <section
@@ -161,7 +358,7 @@ const ChildBankProductsPage = ({
           className="scroll-mt-28 space-y-3"
         >
           <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">대출 신청</h2>
-          <LoanApplicationSection onApplyComplete={onLoanApplyClick} />
+          <LoanApplicationSection loanRate={loanRate} onApplyComplete={onLoanApplyClick} />
         </section>
       </main>
 

@@ -213,7 +213,6 @@ function App() {
         element={
           effectiveRole === 'ROLE_CHILD' ? (
             <ChildQuestPage
-              reviewScore={3.4}
               onHomeClick={() => navigate('/child/home')}
               onProductPageClick={() => navigate('/child/bank-products')}
               onStoreClick={() => navigate('/child/store')}
