@@ -1,5 +1,7 @@
 import { API_BASE_URL } from '@/api/config'
 
+const REISSUE_PATH = '/users/reissue'
+
 const createRequestUrl = (path: string) => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return `${API_BASE_URL}${normalizedPath}`
@@ -32,9 +34,9 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   timeoutMs?: number
 }
 
-export const apiFetch = async (path: string, options: ApiRequestOptions = {}) => {
-  const { body, headers, timeoutMs, ...restOptions } = options
-  const timeout = typeof timeoutMs === 'number' ? createTimeoutSignal(timeoutMs) : null
+let reissuePromise: Promise<void> | null = null
+
+const getRequestBody = (body: ApiRequestOptions['body']) => {
   const isJsonBody =
     body !== null &&
     body !== undefined &&
@@ -43,23 +45,51 @@ export const apiFetch = async (path: string, options: ApiRequestOptions = {}) =>
     !(body instanceof Blob) &&
     typeof body !== 'string'
 
+  return {
+    body: isJsonBody ? JSON.stringify(body) : body,
+    isJsonBody,
+  }
+}
+
+const requestTokenReissue = async () => {
+  if (!reissuePromise) {
+    reissuePromise = fetch(createRequestUrl(REISSUE_PATH), {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new ApiError(
+            `Token reissue failed with status ${response.status}`,
+            response.status,
+            response,
+          )
+        }
+      })
+      .finally(() => {
+        reissuePromise = null
+      })
+  }
+
+  return reissuePromise
+}
+
+const executeRequest = async (path: string, options: ApiRequestOptions = {}) => {
+  const { body, headers, timeoutMs, ...restOptions } = options
+  const timeout = typeof timeoutMs === 'number' ? createTimeoutSignal(timeoutMs) : null
+  const requestBody = getRequestBody(body)
+
   try {
-    const response = await fetch(createRequestUrl(path), {
+    return await fetch(createRequestUrl(path), {
       credentials: 'include',
       ...restOptions,
       headers: {
-        ...(isJsonBody ? { 'Content-Type': 'application/json' } : {}),
+        ...(requestBody.isJsonBody ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
-      body: isJsonBody ? JSON.stringify(body) : body,
+      body: requestBody.body,
       signal: timeout?.signal,
     })
-
-    if (!response.ok) {
-      throw new ApiError(`API request failed with status ${response.status}`, response.status, response)
-    }
-
-    return response
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error(
@@ -73,6 +103,25 @@ export const apiFetch = async (path: string, options: ApiRequestOptions = {}) =>
   } finally {
     timeout?.clear()
   }
+}
+
+export const apiFetch = async (
+  path: string,
+  options: ApiRequestOptions = {},
+  hasRetried = false,
+): Promise<Response> => {
+  const response = await executeRequest(path, options)
+
+  if (response.ok) {
+    return response
+  }
+
+  if (response.status === 401 && path !== REISSUE_PATH && !hasRetried) {
+    await requestTokenReissue()
+    return apiFetch(path, options, true)
+  }
+
+  throw new ApiError(`API request failed with status ${response.status}`, response.status, response)
 }
 
 export const apiFetchJson = async <T>(path: string, options?: ApiRequestOptions): Promise<T> => {
