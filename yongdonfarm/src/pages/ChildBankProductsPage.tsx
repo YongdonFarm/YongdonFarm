@@ -4,17 +4,14 @@ import LoanApplicationSection from '@/components/bank-products/LoanApplicationSe
 import MoreButton from '@/components/bank-products/MoreButton';
 import ProductOfferCard from '@/components/bank-products/ProductOfferCard';
 import BottomTabBar from '@/components/common/BottomTabBar';
-import {
-  depositOffers,
-  initialVisibleCount,
-  savingOffers,
-} from '@/constants/bankProducts';
+import { depositOffers, initialVisibleCount, savingOffers } from '@/constants/bankProducts';
 import { granaryCategoryLabels, type GranaryCategory } from '@/constants/granary';
 import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildBankProductsPageProps {
   onHomeClick?: () => void;
   onStoreClick?: () => void;
+  onQuestClick?: () => void;
   onLoanApplyClick?: () => void;
   onProductClick?: (productId: string) => void;
 }
@@ -24,6 +21,7 @@ const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
 const ChildBankProductsPage = ({
   onHomeClick,
   onStoreClick,
+  onQuestClick,
   onLoanApplyClick,
   onProductClick,
 }: ChildBankProductsPageProps) => {
@@ -69,13 +67,9 @@ const ChildBankProductsPage = ({
   const tabItems = createChildHomeTabs({
     activeKey: 'allowance',
     onTabClick: (key) => {
-      if (key === 'home') {
-        onHomeClick?.();
-      }
-
-      if (key === 'store') {
-        onStoreClick?.();
-      }
+      if (key === 'home') onHomeClick?.();
+      if (key === 'quest') onQuestClick?.();
+      if (key === 'store') onStoreClick?.();
     },
   });
 
@@ -99,9 +93,7 @@ const ChildBankProductsPage = ({
       <div className="sticky top-0 z-30 border-b border-[rgba(63,44,28,0.08)] bg-[rgba(255,250,242,0.96)] shadow-[0_10px_24px_rgba(121,93,36,0.06)] backdrop-blur">
         <div className="mx-auto max-w-[500px] px-4 pt-5 pb-3">
           <header>
-            <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-              은행 상품
-            </h1>
+            <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">금융상품</h1>
           </header>
 
           <div className="mt-4 flex flex-wrap gap-2.5">
@@ -124,9 +116,7 @@ const ChildBankProductsPage = ({
           }}
           className="scroll-mt-28 space-y-3"
         >
-          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-            쌀가마니 예금
-          </h2>
+          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">예금 상품</h2>
 
           <div className="space-y-3">
             {visibleDepositOffers.map((offer) => (
@@ -148,9 +138,7 @@ const ChildBankProductsPage = ({
           }}
           className="scroll-mt-28 space-y-3"
         >
-          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-            만년 풍년제 적금
-          </h2>
+          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">적금 상품</h2>
 
           <div className="space-y-3">
             {visibleSavingOffers.map((offer) => (
@@ -172,10 +160,7 @@ const ChildBankProductsPage = ({
           }}
           className="scroll-mt-28 space-y-3"
         >
-          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-            미리내 씨앗 대출
-          </h2>
-
+          <h2 className="text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">대출 신청</h2>
           <LoanApplicationSection onApplyComplete={onLoanApplyClick} />
         </section>
       </main>
