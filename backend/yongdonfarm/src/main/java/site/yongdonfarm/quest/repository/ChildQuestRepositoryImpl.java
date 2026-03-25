@@ -4,6 +4,7 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
+import site.yongdonfarm.quest.dto.response.ChildQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.PublishedQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.RequestQuestItemResponse;
 import site.yongdonfarm.quest.entity.QuestStatus;
@@ -16,6 +17,26 @@ import static site.yongdonfarm.quest.entity.QChildQuest.childQuest;
 public class ChildQuestRepositoryImpl implements ChildQuestRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
+
+    @Override
+    public List<ChildQuestItemResponse> findQuestItemsByChildIdAndStatus(Long childId, QuestStatus status) {
+        return queryFactory
+                .select(Projections.constructor(
+                        ChildQuestItemResponse.class,
+                        childQuest.questId,
+                        childQuest.title,
+                        childQuest.content,
+                        childQuest.category,
+                        childQuest.reward
+                ))
+                .from(childQuest)
+                .where(
+                        childQuest.child.id.eq(childId),
+                        childQuest.status.eq(status)
+                )
+                .orderBy(childQuest.id.desc())
+                .fetch();
+    }
 
     @Override
     public List<PublishedQuestItemResponse> findPublishedQuestItems(Long childId, String category, QuestStatus status) {
