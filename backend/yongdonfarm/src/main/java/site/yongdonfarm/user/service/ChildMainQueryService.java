@@ -7,6 +7,8 @@ import site.yongdonfarm.ai.domain.AiChatStatus;
 import site.yongdonfarm.ai.repository.AiChatCacheRepository;
 import site.yongdonfarm.ai.repository.support.AiChatLockToken;
 import site.yongdonfarm.ai.sse.event.AiChatCache;
+import site.yongdonfarm.common.exception.ErrorCode;
+import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.loan.reader.ChildLoanReader;
@@ -36,6 +38,11 @@ public class ChildMainQueryService {
         Long userId = authenticatedUser.userId();
         User user = userReader.read(userId);
         Child child = childReader.read(userId);
+
+        if (child.getParent() == null) {
+            throw new GlobalException(ErrorCode.PARENT_NOT_FOUND);
+        }
+
         DemandDepositInfo demandDepositInfo = demandDepositReader.read(user.getUserKey());
         Long loanAmount = childLoanReader.getTotalRemainingAmount(userId);
 
@@ -51,7 +58,7 @@ public class ChildMainQueryService {
                 .orElse(null);
 
         return new ChildMainResponse(
-                extractUserName(user.getEmail()),
+                user.getNickname(),
                 demandDepositInfo.accountNumber(),
                 demandDepositInfo.demandDepositAmount(),
                 loanAmount,
@@ -61,10 +68,6 @@ public class ChildMainQueryService {
                 aiChatStatus,
                 shouldConnectSse
         );
-    }
-
-    private String extractUserName(String email) {
-        return email.substring(0, email.indexOf("@"));
     }
 
     private AiChatStatus resolveStatus(Long userId, Optional<AiChatCache> cached) {
