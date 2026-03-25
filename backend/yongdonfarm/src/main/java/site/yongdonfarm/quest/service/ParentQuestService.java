@@ -11,6 +11,7 @@ import site.yongdonfarm.quest.dto.response.*;
 import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.ParentQuest;
 import site.yongdonfarm.quest.entity.QuestStatus;
+import site.yongdonfarm.quest.repository.ChildQuestImageRepository;
 import site.yongdonfarm.quest.repository.ChildQuestRepository;
 import site.yongdonfarm.quest.repository.ParentQuestRepository;
 import site.yongdonfarm.user.entity.Child;
@@ -18,6 +19,7 @@ import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -28,6 +30,41 @@ public class ParentQuestService {
     private final UserRepository userRepository;
     private final ParentQuestRepository parentQuestRepository;
     private final ChildQuestRepository childQuestRepository;
+    private final ChildQuestImageRepository childQuestImageRepository;
+    private static final DateTimeFormatter REVIEW_DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyyMMdd");
+
+    public ParentQuestReviewResponse getReviewQuest(
+            Long parentId,
+            Long childId,
+            Long parentQuestId
+    ) {
+        validateParentOwnsChild(parentId, childId);
+
+        ChildQuest childQuest = childQuestRepository.findByChild_IdAndQuestIdAndStatus(
+                        childId,
+                        parentQuestId,
+                        QuestStatus.REQUEST
+                )
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_QUEST_NOT_FOUND));
+
+        List<QuestImageResponse> questImages = childQuestImageRepository
+                .findAllByChildQuest_Id(childQuest.getId())
+                .stream()
+                .map(img -> new QuestImageResponse(img.getImageUrl()))
+                .toList();
+
+        String completeDate = childQuest.getCompleteTime() == null
+                ? null
+                : childQuest.getCompleteTime().format(REVIEW_DATE_FORMATTER);
+
+        return new ParentQuestReviewResponse(
+                childQuest.getTitle(),
+                childQuest.getReward(),
+                completeDate,
+                questImages
+        );
+    }
 
     public ParentQuestSearchResponse searchParentQuest(Long parentId, Long childId, String category) {
         validateParentOwnsChild(parentId, childId);
