@@ -34,12 +34,16 @@ public class ChildQuestQueryService {
         Child child = childReader.read(childId);
         QuestStatus questStatus = parseStatus(status);
 
-        List<ChildQuestItemResponse> quests =
+        List<ChildQuest> quests =
                 childQuestRepository.findQuestItemsByChildIdAndStatus(childId, questStatus);
+
+        List<ChildQuestItemResponse> responses = quests.stream()
+                .map(this::toResponse)
+                .toList();
 
         return new ChildQuestSearchResponse(
                 child.getReviewScore(),
-                quests
+                responses
         );
     }
 
@@ -101,5 +105,29 @@ public class ChildQuestQueryService {
         if (childQuest.getStatus() != QuestStatus.ACTIVE) {
             throw new GlobalException(ErrorCode.INVALID_REVIEW_REQUEST_STATUS);
         }
+    }
+
+    private ChildQuestItemResponse toResponse(ChildQuest quest) {
+        if (quest.getStatus() == QuestStatus.COMPLETE) {
+            return new ChildQuestItemResponse(
+                    quest.getQuestId(),
+                    quest.getTitle(),
+                    quest.getContent(),
+                    quest.getCategory(),
+                    quest.getReward(),
+                    quest.getReview(),
+                    quest.getCompleteTime()
+            );
+        }
+
+        return new ChildQuestItemResponse(
+                quest.getQuestId(),
+                quest.getTitle(),
+                quest.getContent(),
+                quest.getCategory(),
+                quest.getReward(),
+                null,
+                null
+        );
     }
 }
