@@ -1,12 +1,12 @@
-package site.yongdonfarm.user.service;
+package site.yongdonfarm.parent.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
-import site.yongdonfarm.user.dto.request.ChildAllowanceResponse;
-import site.yongdonfarm.user.dto.request.SetChildAllowanceRequest;
+import site.yongdonfarm.parent.dto.request.ChildAllowanceResponse;
+import site.yongdonfarm.parent.dto.request.SetChildAllowanceRequest;
 import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.repository.ChildRepository;
 

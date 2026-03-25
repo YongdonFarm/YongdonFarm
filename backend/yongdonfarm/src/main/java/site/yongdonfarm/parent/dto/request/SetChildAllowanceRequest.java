@@ -1,4 +1,4 @@
-package site.yongdonfarm.user.dto.request;
+package site.yongdonfarm.parent.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
