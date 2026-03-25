@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.quest.dto.request.ParentQuestCreateRequest;
+import site.yongdonfarm.quest.dto.request.ParentQuestUpdateRequest;
 import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
 import site.yongdonfarm.quest.service.ParentQuestService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -15,6 +16,37 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 @RequestMapping("/parent/children/{childId}/quest")
 public class QuestController {
     private final ParentQuestService parentQuestService;
+
+    @DeleteMapping("/{questId}")
+    public ResponseBody<Void> deletePublishedQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId
+    ) {
+        parentQuestService.deletePublishedQuest(user.userId(), childId, questId);
+        return ResponseBody.success(null);
+    }
+
+    @PostMapping("/{questId}")
+    public ResponseBody<Void> publishQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId
+    ) {
+        parentQuestService.publishQuest(user.userId(), childId, questId);
+        return ResponseBody.success(null);
+    }
+
+    @PutMapping("/{questId}")
+    public ResponseBody<Void> updateParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long questId,
+            @RequestBody ParentQuestUpdateRequest request
+    ) {
+        parentQuestService.updateParentQuest(user.userId(), childId, questId, request);
+        return ResponseBody.success(null);
+    }
 
     @GetMapping("/{questId}")
     public ResponseBody<ParentQuestDetailResponse> getParentQuest(
