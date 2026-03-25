@@ -1,16 +1,16 @@
-const DEFAULT_AUTH_SERVER_URL = 'https://api.yongdonfarm.site';
+import { API_BASE_URL } from '@/api/config'
+import { apiFetch } from '@/api/client'
 
-const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
-
-export const getAuthServerBaseUrl = () => {
-  const configuredBaseUrl = import.meta.env.VITE_AUTH_SERVER_URL;
-
-  if (typeof configuredBaseUrl === 'string' && configuredBaseUrl.trim().length > 0) {
-    return trimTrailingSlash(configuredBaseUrl);
-  }
-
-  return DEFAULT_AUTH_SERVER_URL;
-};
+export const getAuthServerBaseUrl = () => API_BASE_URL
 
 export const getKakaoAuthorizationUrl = () =>
-  `${getAuthServerBaseUrl()}/oauth2/authorization/kakao`;
+  `${getAuthServerBaseUrl()}/oauth2/authorization/kakao`
+
+export const submitUserPin = async (pin: string) => {
+  const response = await apiFetch('/users/pin', {
+    method: 'POST',
+    body: { pin },
+  })
+
+  return response
+}

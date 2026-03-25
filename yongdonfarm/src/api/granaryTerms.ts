@@ -1,10 +1,5 @@
 import signImage from '@/assets/sign-image.png';
-
-export interface ApiResponse<T> {
-  statusCode: number;
-  message: string;
-  data: T;
-}
+import type { ApiResponse } from '@/api/types';
 
 export interface GranaryTermsData {
   terms: string;

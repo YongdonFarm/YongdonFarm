@@ -1,13 +1,9 @@
+import type { ApiResponse } from '@/api/types';
+
 export interface LoanApplicationPayload {
   loanName: string;
   amount: number;
   signatureImageUrl: string;
-}
-
-export interface ApiResponse<T> {
-  statusCode: number;
-  message: string;
-  data: T;
 }
 
 export interface LoanApplicationResult {
