@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface ChildQuestRepository extends JpaRepository<ChildQuest, Long>, ChildQuestRepositoryCustom {
     boolean existsByChild_IdAndQuestIdAndStatus(Long childId, Long questId, QuestStatus status);
     Optional<ChildQuest> findByChild_IdAndQuestIdAndStatus(Long childId, Long questId, QuestStatus status);
+    Optional<ChildQuest> findByChild_IdAndQuestId(Long childId, Long questId);
 }

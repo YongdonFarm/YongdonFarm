@@ -87,4 +87,7 @@ public class ChildQuest extends BaseEntity {
         this.review = review;
         this.status = QuestStatus.COMPLETE;
     }
+    public void updateStatus(QuestStatus status) {
+        this.status = status;
+    }
 }

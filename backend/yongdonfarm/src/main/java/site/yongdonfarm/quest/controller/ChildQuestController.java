@@ -1,12 +1,11 @@
 package site.yongdonfarm.quest.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.quest.dto.request.ChildQuestStatusUpdateRequest;
 import site.yongdonfarm.quest.dto.response.ChildQuestSearchResponse;
 import site.yongdonfarm.quest.service.ChildQuestQueryService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -25,5 +24,15 @@ public class ChildQuestController {
     ) {
         ChildQuestSearchResponse response = childQuestQueryService.searchQuests(user, status);
         return ResponseBody.success(response);
+    }
+
+    @PatchMapping("/{questId}")
+    public ResponseBody<Void> updateQuestStatus(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long questId,
+            @Valid @RequestBody ChildQuestStatusUpdateRequest request
+    ) {
+        childQuestQueryService.updateQuestStatus(user.userId(), questId, request.status());
+        return ResponseBody.success(null);
     }
 }
