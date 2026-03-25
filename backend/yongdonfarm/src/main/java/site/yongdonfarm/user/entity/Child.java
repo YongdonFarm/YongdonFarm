@@ -95,4 +95,8 @@ public class Child extends BaseEntity {
     public void updateReviewScore(BigDecimal reviewScore) {
         this.reviewScore = reviewScore.setScale(1, RoundingMode.HALF_UP);
     }
+
+    public void updateLoanRate(Integer loanRate) {
+        this.loanRate = loanRate;
+    }
 }
