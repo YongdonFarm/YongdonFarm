@@ -163,6 +163,8 @@ public class DepositService {
         Deposit deposit = depositRepository.findById(request.productId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
 
+        validateInitialAmount(request.initialAmount(), deposit);
+
         boolean alreadyJoined = childDepositRepository.existsByChildIdAndDepositIdAndStatus(
                 user.getId(),
                 deposit.getId(),
@@ -289,5 +291,11 @@ public class DepositService {
                 deposit.getId(),
                 deposit.getTerms()
         );
+    }
+
+    private void validateInitialAmount(Long initialAmount, Deposit deposit) {
+        if (initialAmount < deposit.getMinAmount() || initialAmount > deposit.getMaxAmount()) {
+            throw new GlobalException(ErrorCode.INVALID_DEPOSIT_AMOUNT_RANGE);
+        }
     }
 }
