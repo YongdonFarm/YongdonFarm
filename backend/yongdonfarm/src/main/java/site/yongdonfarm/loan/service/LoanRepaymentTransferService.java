@@ -104,7 +104,7 @@ public class LoanRepaymentTransferService {
 
     private void validateAmount(ChildLoan childLoan, Long amount) {
         if (amount > childLoan.getRemainingAmount()) {
-            throw new GlobalException(ErrorCode.INVALID_TRANSFER_ACCOUNT);
+            throw new GlobalException(ErrorCode.INVALID_LOAN_REPAYMENT_AMOUNT);
         }
     }
 

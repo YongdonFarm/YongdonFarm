@@ -263,6 +263,8 @@ public class SavingsService {
         Saving saving = savingRepository.findById(request.productId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_NOT_FOUND));
 
+        validateInitialAmount(request.initialAmount(), saving);
+
         boolean alreadyJoined = childSavingRepository.existsByChildIdAndSavingIdAndStatus(
                 user.getId(),
                 saving.getId(),
@@ -325,8 +327,8 @@ public class SavingsService {
         );
     }
 
-    public SavingProductListResponse getSavings(Long cursor, int size) {
-        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(cursor, size);
+    public SavingProductListResponse getSavings(Long userId, Long cursor, int size) {
+        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(userId, cursor, size);
 
         boolean hasNext = infos.size() > size;
 
@@ -388,5 +390,11 @@ public class SavingsService {
                 saving.getId(),
                 saving.getTerms()
         );
+    }
+
+    private void validateInitialAmount(Integer initialAmount, Saving saving) {
+        if (initialAmount < saving.getMinAmount() || initialAmount > saving.getMaxAmount()) {
+            throw new GlobalException(ErrorCode.INVALID_SAVING_AMOUNT_RANGE);
+        }
     }
 }

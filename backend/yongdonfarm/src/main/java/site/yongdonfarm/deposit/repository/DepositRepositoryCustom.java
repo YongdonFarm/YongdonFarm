@@ -6,6 +6,6 @@ import site.yongdonfarm.deposit.entity.Deposit;
 import java.util.List;
 
 public interface DepositRepositoryCustom {
-    List<DepositProductInfo> findDepositProductInfos(Long cursor, int size);
+    List<DepositProductInfo> findDepositProductInfos(Long userId, Long cursor, int size);
     Deposit findDepositById(Long productId);
 }
