@@ -89,8 +89,7 @@ public class LoanTransactionQueryService {
                 history.getId(),
                 history.getTradeAt(),
                 history.getAmount(),
-                history.getRemainingAmount(),
-                null
+                history.getRemainingAmount()
         );
     }
 
