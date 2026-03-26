@@ -6,7 +6,6 @@ public record LoanTransactionItemResponse(
         Long transactionId,
         LocalDateTime tradeAt,
         Long amount,
-        Long balance,
-        String description
+        Long balance
 ) {
 }
