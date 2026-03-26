@@ -327,8 +327,8 @@ public class SavingsService {
         );
     }
 
-    public SavingProductListResponse getSavings(Long cursor, int size) {
-        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(cursor, size);
+    public SavingProductListResponse getSavings(Long userId, Long cursor, int size) {
+        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(userId, cursor, size);
 
         boolean hasNext = infos.size() > size;
 

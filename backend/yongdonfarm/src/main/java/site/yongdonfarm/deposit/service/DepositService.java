@@ -228,8 +228,8 @@ public class DepositService {
         );
     }
 
-    public DepositProductListResponse getDeposits(Long cursor, int size) {
-        List<DepositProductInfo> infos = depositRepository.findDepositProductInfos(cursor, size);
+    public DepositProductListResponse getDeposits(Long userId, Long cursor, int size) {
+        List<DepositProductInfo> infos = depositRepository.findDepositProductInfos(userId, cursor, size);
 
         boolean hasNext = infos.size() > size;
 
