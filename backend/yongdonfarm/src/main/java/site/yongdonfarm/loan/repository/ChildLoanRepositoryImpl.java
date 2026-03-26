@@ -12,6 +12,7 @@ import site.yongdonfarm.loan.entity.LoanStatus;
 import java.util.List;
 import java.util.Optional;
 
+import static site.yongdonfarm.loan.entity.LoanStatus.*;
 import static site.yongdonfarm.loan.entity.QChildLoan.childLoan;
 
 @RequiredArgsConstructor
@@ -26,7 +27,7 @@ public class ChildLoanRepositoryImpl implements ChildLoanRepositoryCustom {
                 .from(childLoan)
                 .where(
                         childLoan.child.id.eq(childId),
-                        childLoan.status.in(LoanStatus.ACTIVE, LoanStatus.OVERDUE)
+                        childLoan.status.in(ACTIVE, OVERDUE)
                 )
                 .fetchOne();
 
@@ -62,7 +63,7 @@ public class ChildLoanRepositoryImpl implements ChildLoanRepositoryCustom {
                 .from(childLoan)
                 .where(
                         childLoan.child.id.eq(childId),
-                        childLoan.status.in(LoanStatus.ACTIVE, LoanStatus.OVERDUE)
+                        childLoan.status.in(ACTIVE, OVERDUE)
                 )
                 .fetch();
     }
@@ -79,7 +80,7 @@ public class ChildLoanRepositoryImpl implements ChildLoanRepositoryCustom {
                 .from(childLoan)
                 .where(
                         childLoan.child.id.eq(childId),
-                        childLoan.status.eq(LoanStatus.WAIT)
+                        childLoan.status.eq(WAIT)
                 )
                 .fetch();
     }
@@ -94,5 +95,29 @@ public class ChildLoanRepositoryImpl implements ChildLoanRepositoryCustom {
                         .where(childLoan.id.eq(childLoanId))
                         .fetchOne()
         );
+    }
+
+    @Override
+    public List<ChildLoan> findAssetActiveLoansByChildId(Long childId) {
+        return queryFactory
+                .selectFrom(childLoan)
+                .where(
+                        childLoan.child.id.eq(childId),
+                        childLoan.status.in(ACTIVE, OVERDUE)
+                )
+                .orderBy(childLoan.joinedAt.desc(), childLoan.id.desc())
+                .fetch();
+    }
+
+    @Override
+    public List<ChildLoan> findAssetPendingLoansByChildId(Long childId) {
+        return queryFactory
+                .selectFrom(childLoan)
+                .where(
+                        childLoan.child.id.eq(childId),
+                        childLoan.status.eq(WAIT)
+                )
+                .orderBy(childLoan.createdAt.desc(), childLoan.id.desc())
+                .fetch();
     }
 }
