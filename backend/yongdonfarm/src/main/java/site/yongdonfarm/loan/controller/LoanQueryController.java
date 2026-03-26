@@ -16,7 +16,7 @@ public class LoanQueryController {
 
     private final LoanQueryService loanQueryService;
 
-    @GetMapping("/parent/children/{childId}/loans")
+    @GetMapping("/parents/children/{childId}/loans")
     public ResponseBody<ParentChildLoanResponse> getChildLoans(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId

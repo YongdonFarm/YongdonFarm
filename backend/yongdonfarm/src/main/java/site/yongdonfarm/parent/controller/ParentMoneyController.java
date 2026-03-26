@@ -16,7 +16,7 @@ public class ParentMoneyController {
 
     private final ParentMoneyService parentMoneyService;
 
-    @GetMapping("/parent/children/{childId}/money")
+    @GetMapping("/parents/children/{childId}/money")
     public ResponseBody<ChildAllowanceResponse> inquireAllowance(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId
@@ -29,7 +29,7 @@ public class ParentMoneyController {
         return ResponseBody.success(response);
     }
 
-    @PostMapping("/parent/children/{childId}/money")
+    @PostMapping("/parents/children/{childId}/money")
     public ResponseBody<Void> setAllowance(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId,
