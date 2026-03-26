@@ -10,6 +10,7 @@ import site.yongdonfarm.deposit.entity.DepositStatus;
 
 import java.util.List;
 
+import static site.yongdonfarm.deposit.entity.QChildDeposit.childDeposit;
 import static site.yongdonfarm.deposit.entity.QDeposit.deposit;
 
 @RequiredArgsConstructor
@@ -37,6 +38,14 @@ public class DepositRepositoryImpl implements DepositRepositoryCustom {
                 .orderBy(deposit.id.desc())
                 .limit(size + 1L)
                 .fetch();
+    }
+
+    @Override
+    public Deposit findDepositById(Long productId) {
+        return queryFactory
+                .selectFrom(deposit)
+                .where(deposit.id.eq(productId))
+                .fetchOne();
     }
 
     private com.querydsl.core.types.dsl.BooleanExpression cursorLt(Long cursor) {
