@@ -104,5 +104,9 @@ public class ChildLoan extends BaseEntity {
         }
 
         this.remainingAmount -= amount;
+
+        if (this.remainingAmount == 0) {
+            this.status = LoanStatus.COMPLETE;
+        }
     }
 }
