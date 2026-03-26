@@ -14,8 +14,10 @@ import site.yongdonfarm.external.ssafy.dto.request.demand_deposit.UpdateDemandDe
 import site.yongdonfarm.external.ssafy.factory.SsafyDemandDepositRequestFactory;
 import site.yongdonfarm.loan.dto.request.ApproveChildLoanRequest;
 import site.yongdonfarm.loan.entity.ChildLoan;
+import site.yongdonfarm.loan.entity.ChildLoanList;
 import site.yongdonfarm.loan.entity.ChildLoanStatusHistory;
 import site.yongdonfarm.loan.entity.LoanStatus;
+import site.yongdonfarm.loan.repository.ChildLoanListRepository;
 import site.yongdonfarm.loan.repository.ChildLoanRepository;
 import site.yongdonfarm.loan.repository.ChildLoanStatusHistoryRepository;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -23,6 +25,8 @@ import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.Role;
 import site.yongdonfarm.user.entity.User;
 import site.yongdonfarm.user.repository.ChildRepository;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +36,7 @@ public class LoanApproveService {
     private final ChildRepository childRepository;
     private final ChildLoanRepository childLoanRepository;
     private final ChildLoanStatusHistoryRepository childLoanStatusHistoryRepository;
+    private final ChildLoanListRepository childLoanListRepository;
 
     private final DemandDepositReader demandDepositReader;
     private final DemandDepositAccountOwnershipReader demandDepositAccountOwnershipReader;
@@ -83,6 +88,14 @@ public class LoanApproveService {
                 ChildLoanStatusHistory.createChildLoanStatusHistory(
                         childLoan.getId(),
                         childLoan.getStatus()
+                )
+        );
+
+        childLoanListRepository.save(
+                ChildLoanList.createChildLoanList(
+                        childLoan,
+                        childLoan.getPrincipalAmount(),
+                        childLoan.getRemainingAmount()
                 )
         );
     }
