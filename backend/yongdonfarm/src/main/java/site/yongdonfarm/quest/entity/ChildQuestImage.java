@@ -35,7 +35,7 @@ public class ChildQuestImage extends BaseEntity {
         this.imageUrl = imageUrl;
     }
 
-    public static ChildQuestImage createChildQuestImage(ChildQuest childQuest, String imageUrl) {
+    public static ChildQuestImage create(ChildQuest childQuest, String imageUrl) {
         return ChildQuestImage.builder()
                 .childQuest(childQuest)
                 .imageUrl(imageUrl)

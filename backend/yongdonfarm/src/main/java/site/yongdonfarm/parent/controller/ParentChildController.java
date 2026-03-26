@@ -12,7 +12,7 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/parent")
+@RequestMapping("/parents")
 public class ParentChildController {
     private final ParentQueryService parentQueryService;
 

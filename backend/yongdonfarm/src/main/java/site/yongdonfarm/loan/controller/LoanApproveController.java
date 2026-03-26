@@ -18,7 +18,7 @@ public class LoanApproveController {
 
     private final LoanApproveService loanApproveService;
 
-    @PostMapping("/parent/children/{childId}/loans/approve")
+    @PostMapping("/parents/children/{childId}/loans/approve")
     public ResponseBody<Void> approveLoan(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId,

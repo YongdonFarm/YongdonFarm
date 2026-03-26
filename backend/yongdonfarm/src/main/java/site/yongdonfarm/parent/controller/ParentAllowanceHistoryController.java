@@ -19,7 +19,7 @@ public class ParentAllowanceHistoryController {
 
     private final ParentAllowanceHistoryService parentAllowanceHistoryService;
 
-    @PostMapping("/parent/children/{childId}/money/search")
+    @PostMapping("/parents/children/{childId}/money/search")
     public ResponseBody<AllowanceSearchResponse> searchAllowanceHistory(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId,
