@@ -26,7 +26,20 @@ public class LoanTransactionController {
             @Valid @RequestBody LoanTransactionSearchRequest request
     ) {
         LoanTransactionSearchResponse response =
-                loanTransactionQueryService.search(user, userLoanId, request);
+                loanTransactionQueryService.searchByChild(user, userLoanId, request);
+
+        return ResponseBody.success(response);
+    }
+
+    @PostMapping("/parents/children/{childId}/loans/{userLoanId}/search")
+    public ResponseBody<LoanTransactionSearchResponse> searchLoanTransactions(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childId,
+            @PathVariable Long userLoanId,
+            @Valid @RequestBody LoanTransactionSearchRequest request
+    ) {
+        LoanTransactionSearchResponse response =
+                loanTransactionQueryService.searchByParent(user, childId, userLoanId, request);
 
         return ResponseBody.success(response);
     }

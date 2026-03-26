@@ -17,6 +17,7 @@ import site.yongdonfarm.loan.entity.ChildLoanList;
 import site.yongdonfarm.loan.reader.ChildLoanDetailReader;
 import site.yongdonfarm.loan.repository.ChildLoanListRepository;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
+import site.yongdonfarm.user.entity.Role;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -30,16 +31,40 @@ public class LoanTransactionQueryService {
     private final ChildLoanDetailReader childLoanDetailReader;
     private final ChildLoanListRepository childLoanListRepository;
 
-    public LoanTransactionSearchResponse search(
+    public LoanTransactionSearchResponse searchByChild(
             AuthenticatedUser user,
             Long userLoanId,
             LoanTransactionSearchRequest request
     ) {
+        ChildLoan childLoan = getValidatedLoan(userLoanId, request);
+        validateChildOwner(user, childLoan);
+        return createResponse(childLoan, request, false);
+    }
+
+    public LoanTransactionSearchResponse searchByParent(
+            AuthenticatedUser user,
+            Long childId,
+            Long userLoanId,
+            LoanTransactionSearchRequest request
+    ) {
+        ChildLoan childLoan = getValidatedLoan(userLoanId, request);
+        validateParentOwner(user, childId, childLoan);
+        return createResponse(childLoan, request, true);
+    }
+
+    private ChildLoan getValidatedLoan(
+            Long userLoanId,
+            LoanTransactionSearchRequest request
+    ) {
         validateDateRange(request);
+        return childLoanDetailReader.read(userLoanId);
+    }
 
-        ChildLoan childLoan = childLoanDetailReader.read(userLoanId);
-        validateOwner(user, childLoan);
-
+    private LoanTransactionSearchResponse createResponse(
+            ChildLoan childLoan,
+            LoanTransactionSearchRequest request,
+            boolean reverseAmount
+    ) {
         LoanTransactionQueryCondition condition = createCondition(childLoan.getId(), request);
 
         List<ChildLoanList> histories = childLoanListRepository.searchByCondition(condition);
@@ -52,7 +77,7 @@ public class LoanTransactionQueryService {
         );
 
         List<LoanTransactionItemResponse> transactions = histories.stream()
-                .map(this::toTransactionItemResponse)
+                .map(history -> toTransactionItemResponse(history, reverseAmount))
                 .toList();
 
         return new LoanTransactionSearchResponse(loan, transactions);
@@ -84,11 +109,20 @@ public class LoanTransactionQueryService {
         return LoanTransactionAmountType.NEGATIVE;
     }
 
-    private LoanTransactionItemResponse toTransactionItemResponse(ChildLoanList history) {
+    private LoanTransactionItemResponse toTransactionItemResponse(
+            ChildLoanList history,
+            boolean reverseAmount
+    ) {
+        long amount = history.getAmount();
+
+        if (reverseAmount) {
+            amount = -amount;
+        }
+
         return new LoanTransactionItemResponse(
                 history.getId(),
                 history.getTradeAt(),
-                history.getAmount(),
+                amount,
                 history.getRemainingAmount()
         );
     }
@@ -99,8 +133,26 @@ public class LoanTransactionQueryService {
         }
     }
 
-    private void validateOwner(AuthenticatedUser user, ChildLoan childLoan) {
+    private void validateChildOwner(AuthenticatedUser user, ChildLoan childLoan) {
         if (!childLoan.getChild().getId().equals(user.userId())) {
+            throw new GlobalException(ErrorCode.ACCESS_DENIED);
+        }
+    }
+
+    private void validateParentOwner(
+            AuthenticatedUser user,
+            Long childId,
+            ChildLoan childLoan
+    ) {
+        if (user.role() != Role.ROLE_PARENT) {
+            throw new GlobalException(ErrorCode.ACCESS_DENIED);
+        }
+
+        if (!childLoan.getChild().getId().equals(childId)) {
+            throw new GlobalException(ErrorCode.CHILD_LOAN_NOT_FOUND);
+        }
+
+        if (childLoan.getParent() == null || !childLoan.getParent().getId().equals(user.userId())) {
             throw new GlobalException(ErrorCode.ACCESS_DENIED);
         }
     }
