@@ -93,4 +93,16 @@ public class ChildLoan extends BaseEntity {
     public void approve() {
         this.status = LoanStatus.ACTIVE;
     }
+
+    public void repay(Long amount) {
+        if (amount <= 0) {
+            throw new GlobalException(ErrorCode.INVALID_TRANSFER_ACCOUNT);
+        }
+
+        if (amount > this.remainingAmount) {
+            throw new GlobalException(ErrorCode.INVALID_TRANSFER_ACCOUNT);
+        }
+
+        this.remainingAmount -= amount;
+    }
 }
