@@ -14,4 +14,7 @@ public interface ChildLoanRepositoryCustom {
     List<UserLoanItem> findUserLoansByChildId(Long childId);
     List<WaitLoanItem> findWaitLoansByChildId(Long childId);
     Optional<ChildLoan> findDetailById(Long childLoanId);
+
+    List<ChildLoan> findAssetActiveLoansByChildId(Long childId);
+    List<ChildLoan> findAssetPendingLoansByChildId(Long childId);
 }
