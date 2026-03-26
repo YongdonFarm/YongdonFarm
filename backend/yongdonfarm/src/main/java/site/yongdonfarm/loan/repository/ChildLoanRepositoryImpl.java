@@ -6,9 +6,11 @@ import lombok.RequiredArgsConstructor;
 import site.yongdonfarm.credit.dto.response.CreditEventInfo;
 import site.yongdonfarm.loan.dto.response.UserLoanItem;
 import site.yongdonfarm.loan.dto.response.WaitLoanItem;
+import site.yongdonfarm.loan.entity.ChildLoan;
 import site.yongdonfarm.loan.entity.LoanStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 import static site.yongdonfarm.loan.entity.QChildLoan.childLoan;
 
@@ -80,5 +82,17 @@ public class ChildLoanRepositoryImpl implements ChildLoanRepositoryCustom {
                         childLoan.status.eq(LoanStatus.WAIT)
                 )
                 .fetch();
+    }
+
+    @Override
+    public Optional<ChildLoan> findDetailById(Long childLoanId) {
+        return Optional.ofNullable(
+                queryFactory
+                        .selectFrom(childLoan)
+                        .join(childLoan.parent).fetchJoin()
+                        .join(childLoan.child).fetchJoin()
+                        .where(childLoan.id.eq(childLoanId))
+                        .fetchOne()
+        );
     }
 }

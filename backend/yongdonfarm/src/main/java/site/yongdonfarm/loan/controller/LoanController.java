@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.loan.dto.request.CreateLoanRequest;
 import site.yongdonfarm.loan.dto.response.CreateLoanResponse;
+import site.yongdonfarm.loan.dto.response.LoanDetailResponse;
 import site.yongdonfarm.loan.dto.response.LoanInterestRateResponse;
+import site.yongdonfarm.loan.service.LoanDetailQueryService;
 import site.yongdonfarm.loan.service.LoanInterestRateQueryService;
 import site.yongdonfarm.loan.service.LoanService;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
@@ -18,6 +20,7 @@ import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 public class LoanController {
     private final LoanService loanService;
     private final LoanInterestRateQueryService loanInterestRateQueryService;
+    private final LoanDetailQueryService loanDetailQueryService;
 
     @PostMapping("/loans")
     @ResponseStatus(HttpStatus.CREATED)
@@ -36,6 +39,15 @@ public class LoanController {
         LoanInterestRateResponse response =
                 loanInterestRateQueryService.getLoanInterestRate(authenticatedUser);
 
+        return ResponseBody.success(response);
+    }
+
+    @GetMapping("/loans/{userLoanId}")
+    public ResponseBody<LoanDetailResponse> getLoanDetail(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @PathVariable Long userLoanId
+    ) {
+        LoanDetailResponse response = loanDetailQueryService.getLoanDetail(authenticatedUser, userLoanId);
         return ResponseBody.success(response);
     }
 }
