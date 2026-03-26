@@ -115,7 +115,7 @@ const ChildHomeContent = ({
           actions={[{ label: '상환하기', onClick: onRepaymentClick }]}
         />
 
-        <CreditCard title="신용 점수" score={data.creditScore} onClick={onCreditClick} />
+        <CreditCard title="나의 평판 점수" score={data.creditScore} onClick={onCreditClick} />
 
         <MessageCard
           title="오늘의 AI풍이"
