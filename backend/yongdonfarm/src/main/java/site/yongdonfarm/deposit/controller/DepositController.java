@@ -57,9 +57,10 @@ public class DepositController {
     @GetMapping
     public ResponseBody<DepositProductListResponse> getDeposits(
             @RequestParam(required = false) Long cursor,
-            @RequestParam(defaultValue = "4") int size
+            @RequestParam(defaultValue = "4") int size,
+            @AuthenticationPrincipal AuthenticatedUser user
     ) {
-        DepositProductListResponse response = depositService.getDeposits(cursor, size);
+        DepositProductListResponse response = depositService.getDeposits(user.userId(), cursor, size);
         return ResponseBody.success(response);
     }
 

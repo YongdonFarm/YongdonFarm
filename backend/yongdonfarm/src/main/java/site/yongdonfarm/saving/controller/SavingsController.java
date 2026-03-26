@@ -59,9 +59,10 @@ public class SavingsController {
     @GetMapping
     public ResponseBody<SavingProductListResponse> getSavings(
             @RequestParam(required = false) Long cursor,
-            @RequestParam(defaultValue = "4") int size
+            @RequestParam(defaultValue = "4") int size,
+            @AuthenticationPrincipal AuthenticatedUser user
     ) {
-        SavingProductListResponse response = savingsService.getSavings(cursor, size);
+        SavingProductListResponse response = savingsService.getSavings(user.userId(), cursor, size);
         return ResponseBody.success(response);
     }
 
