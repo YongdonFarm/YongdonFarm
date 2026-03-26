@@ -16,7 +16,7 @@ public class ParentLoanQueryController {
 
     private final ParentLoanCommandService parentLoanCommandService;
 
-    @PatchMapping("/parent/children/{childId}/loans/rate")
+    @PatchMapping("/parents/children/{childId}/loans/rate")
     public ResponseBody<Void> updateLoanRate(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId,
@@ -26,7 +26,7 @@ public class ParentLoanQueryController {
         return ResponseBody.success(null);
     }
 
-    @GetMapping("/parent/children/{childId}/loans/rate")
+    @GetMapping("/parents/children/{childId}/loans/rate")
     public ResponseBody<LoanRateResponse> getLoanRate(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable Long childId
