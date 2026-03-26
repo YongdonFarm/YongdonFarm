@@ -1,5 +1,5 @@
 import { apiFetchJson } from '@/api/client'
-import type { ApiResponse } from '@/api/types'
+import type { ApiEmptyResponse, ApiResponse } from '@/api/types'
 
 const PAGE_SIZE = 4
 
@@ -122,3 +122,19 @@ export const createSavingAccount = async (
 
 export const getLoanRate = async (): Promise<ApiResponse<LoanRateData>> =>
   apiFetchJson<ApiResponse<LoanRateData>>('/loans/interestrate')
+
+export const terminateDepositAccount = (productId: number) =>
+  apiFetchJson<ApiEmptyResponse>('/deposits/terminate', {
+    method: 'POST',
+    body: {
+      productId,
+    },
+  })
+
+export const terminateSavingAccount = (productId: number) =>
+  apiFetchJson<ApiEmptyResponse>('/savings/terminate', {
+    method: 'POST',
+    body: {
+      productId,
+    },
+  })

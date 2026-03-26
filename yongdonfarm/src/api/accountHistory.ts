@@ -34,3 +34,25 @@ export const searchDemandDepositTransactions = (payload: AccountHistorySearchReq
       sort: payload.sort,
     },
   });
+
+export const getDepositTransactions = (depositId: number) =>
+  apiFetchJson<ApiResponse<AccountHistorySearchData>>(
+    `/deposits/${depositId}/transactions/search`
+  );
+
+export const searchSavingTransactions = (
+  savingId: number,
+  payload: AccountHistorySearchRequest
+) =>
+  apiFetchJson<ApiResponse<AccountHistorySearchData>>(
+    `/savings/${savingId}/transactions/search`,
+    {
+      method: 'POST',
+      body: {
+        dateFrom: payload.dateFrom,
+        dateTo: payload.dateTo,
+        type: payload.type,
+        sort: payload.sort,
+      },
+    }
+  );

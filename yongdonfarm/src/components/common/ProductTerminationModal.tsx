@@ -6,6 +6,8 @@ interface ProductTerminationModalProps {
   open: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  isSubmitting?: boolean;
+  errorMessage?: string;
 }
 
 const ProductTerminationModal = ({
@@ -13,6 +15,8 @@ const ProductTerminationModal = ({
   open,
   onCancel,
   onConfirm,
+  isSubmitting = false,
+  errorMessage = '',
 }: ProductTerminationModalProps) => {
   if (!open) {
     return null;
@@ -25,7 +29,7 @@ const ProductTerminationModal = ({
           <img src={scarecrowNormalIcon} alt="" className="h-20 w-20 shrink-0 object-contain" />
 
           <p className="whitespace-pre-line text-[1rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text)]">
-            {`"농부님! 이번에 ${productName}을 중도 해지하시면 농부 평판이 30점 내려가요...그래도 해지하시겠어요?"`}
+            {`${productName}을(를) 해지하시겠어요?\n해지 후에는 다시 되돌릴 수 없어요.`}
           </p>
         </div>
 
@@ -33,15 +37,25 @@ const ProductTerminationModal = ({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-[20px] bg-[#d8d8d8] px-4 py-3 text-[0.95rem] font-black text-[var(--yd-text)] transition hover:bg-[#cfcfcf]"
+            disabled={isSubmitting}
+            className="rounded-[20px] bg-[#d8d8d8] px-4 py-3 text-[0.95rem] font-black text-[var(--yd-text)] transition hover:bg-[#cfcfcf] disabled:cursor-not-allowed disabled:opacity-60"
           >
             취소하기
           </button>
 
-          <PrimaryButton type="button" className="px-4 py-3 text-[0.95rem]" onClick={onConfirm}>
-            해지하기
+          <PrimaryButton
+            type="button"
+            className="px-4 py-3 text-[0.95rem]"
+            onClick={onConfirm}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? '해지 중...' : '해지하기'}
           </PrimaryButton>
         </div>
+
+        {errorMessage ? (
+          <p className="mt-4 text-center text-sm font-bold text-[#d14b4b]">{errorMessage}</p>
+        ) : null}
       </div>
     </div>
   );

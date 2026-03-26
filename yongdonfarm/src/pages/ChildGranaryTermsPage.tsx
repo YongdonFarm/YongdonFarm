@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import TermsDetailLayout from '@/components/common/TermsDetailLayout';
-import { getGranaryTerms, type GranaryTermsData } from '@/api/granaryTerms';
+import {
+  getDepositTerms,
+  getSavingTerms,
+  type GranaryTermsData,
+} from '@/api/granaryTerms';
 import { getGranaryProductById } from '@/constants/granary';
 
 interface ChildGranaryTermsPageProps {
@@ -9,27 +13,45 @@ interface ChildGranaryTermsPageProps {
   onBack?: () => void;
 }
 
+const parseNumericProductId = (productId: string) => {
+  const [, numericPart] = productId.split('-');
+  const parsed = Number(numericPart);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
 const ChildGranaryTermsPage = ({ childName, onBack }: ChildGranaryTermsPageProps) => {
   const { productId } = useParams();
   const product = productId ? getGranaryProductById(productId) : undefined;
+  const numericProductId = productId ? parseNumericProductId(productId) : null;
 
   const [termsData, setTermsData] = useState<GranaryTermsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     let isMounted = true;
 
-    if (!productId) {
+    if (!product || product.category === 'loan' || numericProductId === null) {
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
+    setErrorMessage('');
 
-    getGranaryTerms(productId)
+    const request =
+      product.category === 'deposit'
+        ? getDepositTerms(numericProductId)
+        : getSavingTerms(numericProductId);
+
+    request
       .then((response) => {
         if (!isMounted) return;
         setTermsData(response.data);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setErrorMessage('약관을 불러오지 못했어요.');
       })
       .finally(() => {
         if (!isMounted) return;
@@ -39,15 +61,15 @@ const ChildGranaryTermsPage = ({ childName, onBack }: ChildGranaryTermsPageProps
     return () => {
       isMounted = false;
     };
-  }, [productId]);
+  }, [numericProductId, product]);
 
-  if (!product) {
+  if (!product || product.category === 'loan') {
     return <Navigate to="/child/store" replace />;
   }
 
   return (
     <TermsDetailLayout
-      title="약관 상세"
+      title="약관 보기"
       onBack={onBack}
       backgroundClassName="bg-[linear-gradient(180deg,#fffdf8_0%,#fff6e0_100%)]"
       headerContent={
@@ -59,7 +81,11 @@ const ChildGranaryTermsPage = ({ childName, onBack }: ChildGranaryTermsPageProps
       bodyContent={
         isLoading ? (
           <p className="py-20 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
-            약관을 불러오는 중입니다.
+            약관을 불러오고 있어요.
+          </p>
+        ) : errorMessage ? (
+          <p className="py-20 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
+            {errorMessage}
           </p>
         ) : (
           <div className="space-y-3 whitespace-pre-wrap text-[0.98rem] leading-8 text-[var(--yd-text)]">
@@ -68,7 +94,7 @@ const ChildGranaryTermsPage = ({ childName, onBack }: ChildGranaryTermsPageProps
         )
       }
       footerContent={
-        isLoading ? null : (
+        isLoading || errorMessage ? null : (
           <div className="mt-12 flex items-end justify-between gap-4 border-t border-[rgba(63,44,28,0.08)] pt-6">
             <p className="text-[1.3rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
               {termsData?.startDate}
