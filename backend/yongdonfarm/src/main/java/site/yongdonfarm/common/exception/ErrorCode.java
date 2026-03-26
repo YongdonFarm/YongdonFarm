@@ -55,6 +55,7 @@ public enum ErrorCode {
     DUPLICATE_ACTIVE_DEPOSIT(CONFLICT, 5003, "이미 가입한 예금 상품입니다."),
     DEPOSIT_ACCOUNT_NOT_FOUND(NOT_FOUND, 5004, "가입한 예금 계좌를 찾을 수 없습니다."),
     ACTIVE_CHILD_DEPOSIT_NOT_FOUND(NOT_FOUND, 5005, "활성 상태의 가입 예금 정보를 찾을 수 없습니다."),
+    INVALID_DEPOSIT_AMOUNT_RANGE(BAD_REQUEST, 5006, "예금 가입 금액이 상품 가입 가능 범위를 벗어났습니다."),
 
     SAVING_NOT_FOUND(NOT_FOUND, 6000, "적금 상품을 찾을 수 없습니다."),
     CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6001, "가입한 적금 정보를 찾을 수 없습니다."),
@@ -62,6 +63,8 @@ public enum ErrorCode {
     DUPLICATE_ACTIVE_SAVING(CONFLICT, 6003, "이미 가입한 적금 상품입니다."),
     ACTIVE_CHILD_SAVING_NOT_FOUND(NOT_FOUND, 6004, "활성 상태의 가입 적금 정보를 찾을 수 없습니다."),
     SAVING_ACCOUNT_NOT_FOUND(NOT_FOUND, 6005, "가입한 적금 계좌를 찾을 수 없습니다."),
+    INVALID_SAVING_AMOUNT_RANGE(BAD_REQUEST, 6006, "적금 가입 금액이 상품 가입 가능 범위를 벗어났습니다."),
+
 
     CREDIT_EVENT_NOT_FOUND(NOT_FOUND, 7000, "신용점수 이벤트 정보를 찾을 수 없습니다."),
     INVALID_CREDIT_STATUS(BAD_REQUEST, 7001, "유효하지 않은 신용 상태입니다."),
@@ -77,6 +80,7 @@ public enum ErrorCode {
     CHILD_LOAN_NOT_FOUND(NOT_FOUND, 8101, "대출 정보를 찾을 수 없습니다."),
     INVALID_LOAN_STATUS(BAD_REQUEST, 8102, "승인할 수 없는 대출 상태입니다."),
     FORBIDDEN_CHILD_ACCESS(FORBIDDEN, 8103, "해당 자녀에 대한 접근 권한이 없습니다."),
+    INVALID_LOAN_REPAYMENT_AMOUNT(BAD_REQUEST, 8104, "남은 대출 금액을 초과하여 상환할 수 없습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;

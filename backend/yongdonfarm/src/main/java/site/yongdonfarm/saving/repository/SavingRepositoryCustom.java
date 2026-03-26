@@ -6,6 +6,6 @@ import site.yongdonfarm.saving.entity.Saving;
 import java.util.List;
 
 public interface SavingRepositoryCustom {
-    List<SavingProductInfo> findSavingProductInfos(Long cursor, int size);
+    List<SavingProductInfo> findSavingProductInfos(Long userId, Long cursor, int size);
     Saving findSavingById(Long productId);
 }
