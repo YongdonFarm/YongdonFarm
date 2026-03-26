@@ -10,6 +10,7 @@ import site.yongdonfarm.saving.entity.SavingStatus;
 
 import java.util.List;
 
+import static site.yongdonfarm.saving.entity.QChildSaving.childSaving;
 import static site.yongdonfarm.saving.entity.QSaving.saving;
 
 @RequiredArgsConstructor
@@ -37,6 +38,14 @@ public class SavingRepositoryImpl implements SavingRepositoryCustom{
                 .orderBy(saving.id.desc())
                 .limit(size + 1L)
                 .fetch();
+    }
+
+    @Override
+    public Saving findSavingById(Long productId) {
+        return queryFactory
+                .selectFrom(saving)
+                .where(saving.id.eq(productId))
+                .fetchOne();
     }
 
     private com.querydsl.core.types.dsl.BooleanExpression cursorLt(Long cursor) {
