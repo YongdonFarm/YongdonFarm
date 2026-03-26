@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 interface MessageCardProps {
   icon?: ReactNode;
   title?: string;
+  speakerLabel?: string;
   message: string;
   statusLabel?: string;
   generatedAtLabel?: string;
@@ -12,42 +13,33 @@ interface MessageCardProps {
 
 const MessageCard = ({
   icon,
-  title = '오늘의 AI 코치',
+  title,
+  speakerLabel,
   message,
-  statusLabel,
-  generatedAtLabel,
   isLoading = false,
 }: MessageCardProps) => {
   return (
-    <BaseCard className="space-y-4">
-      <div className="flex items-start gap-4">
+    <BaseCard className="overflow-hidden bg-[linear-gradient(180deg,_rgba(255,252,244,0.98)_0%,_rgba(255,244,216,0.95)_100%)]">
+      <div className="flex items-start gap-5">
         {icon ? <div className="shrink-0">{icon}</div> : null}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-extrabold text-[var(--yd-text)]">{title}</p>
-            {statusLabel ? (
-              <span className="rounded-full bg-[#f4ecd7] px-3 py-1 text-[0.72rem] font-bold text-[#7a6030]">
-                {statusLabel}
-              </span>
-            ) : null}
+        <div className="min-w-0 flex-1 pt-2">
+          <p className="mb-2 text-[0.95rem] font-black tracking-[-0.02em] text-[var(--yd-text)]">
+            {speakerLabel || title || 'AI 풍이'}
+          </p>
+
+          <div className="relative rounded-[26px] bg-white px-5 py-4 shadow-[0_12px_24px_rgba(121,90,32,0.10)]">
+            <div className="absolute -left-2 top-5 h-4 w-4 rotate-45 rounded-[4px] bg-white" />
+            <p
+              className={[
+                'relative whitespace-pre-line text-[0.9rem] font-semibold leading-6',
+                isLoading ? 'text-[#8f7443]' : 'text-[var(--yd-text)]',
+              ].join(' ')}
+            >
+              {message}
+            </p>
           </div>
-
-          {generatedAtLabel ? (
-            <p className="mt-2 text-xs font-semibold text-[var(--yd-text-soft)]">{generatedAtLabel}</p>
-          ) : null}
         </div>
-      </div>
-
-      <div className="rounded-[22px] bg-[#fff8ea] px-4 py-4">
-        <p
-          className={[
-            'whitespace-pre-line text-[0.95rem] font-bold leading-7',
-            isLoading ? 'text-[#8f7443]' : 'text-[var(--yd-text)]',
-          ].join(' ')}
-        >
-          {message}
-        </p>
       </div>
     </BaseCard>
   );

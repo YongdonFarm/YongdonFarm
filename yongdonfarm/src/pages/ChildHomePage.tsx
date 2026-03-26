@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
@@ -28,25 +28,6 @@ interface ChildHomePageProps {
 
 const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
-const formatGeneratedAtLabel = (value: string) => {
-  if (!value) {
-    return '';
-  }
-
-  const parsedDate = new Date(value);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return '';
-  }
-
-  return `생성 시각 ${parsedDate.toLocaleString('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`;
-};
-
 const parseSsePayload = (rawData: string): ChildAiChatStreamPayload | null => {
   try {
     return JSON.parse(rawData) as ChildAiChatStreamPayload;
@@ -68,23 +49,23 @@ const getAiChatStatusLabel = (status: string) => {
     return '오류';
   }
 
-  return '완료';
+  return '준비 완료';
 };
 
 const getAiChatDisplayMessage = (data: ChildHomeData) => {
   if (data.aiChatStatus === 'CONNECTING') {
-    return 'AI 코치에게 오늘의 소비를 확인하고 있어요.';
+    return 'AI풍이가 오늘의 금융 메시지를 준비하고 있어요.';
   }
 
   if (data.aiChatStatus === 'GENERATING') {
-    return data.aiChat || 'AI 코치가 오늘의 금융 요약을 작성하고 있어요...';
+    return data.aiChat || 'AI풍이가 오늘의 한마디를 정리하고 있어요.';
   }
 
   if (data.aiChatStatus === 'ERROR') {
-    return data.aiChat || 'AI 코치 메시지를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.';
+    return data.aiChat || 'AI풍이 메시지를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.';
   }
 
-  return data.aiChat || '오늘의 AI 코치 메시지가 아직 준비되지 않았어요.';
+  return data.aiChat || '오늘의 AI풍이 메시지가 아직 준비되지 않았어요.';
 };
 
 const ChildHomeContent = ({
@@ -114,7 +95,7 @@ const ChildHomeContent = ({
     <div className="min-h-screen bg-transparent pb-28">
       <TopBar
         title={`${data.nickname}님`}
-        subtitle="오늘도 차근차근 쌓아가는 금융 습관을 함께 살펴봐요."
+        subtitle="AI풍이와 함께 오늘의 용돈 흐름을 확인해 보세요."
       />
 
       <main className="mt-8 space-y-6 px-5">
@@ -123,32 +104,26 @@ const ChildHomeContent = ({
           subtitle={`SSAFY ${data.accountNumber}`}
           amount={formatCurrency(data.demandDepositAmount)}
           actions={[
-            { label: '거래 내역 보기', onClick: onAccountHistoryClick },
-            { label: '송금하기', onClick: onTransferClick },
+            { label: '계좌 내역 보기', onClick: onAccountHistoryClick },
+            { label: '이체하기', onClick: onTransferClick },
           ]}
         />
 
         <SummaryAmountCard
-          title="대출 잔액"
+          title="대출"
           amount={formatCurrency(data.loanAmount)}
           actions={[{ label: '상환하기', onClick: onRepaymentClick }]}
         />
 
-        <CreditCard title="나의 신용 점수" score={data.creditScore} onClick={onCreditClick} />
+        <CreditCard title="신용 점수" score={data.creditScore} onClick={onCreditClick} />
 
         <MessageCard
-          title="오늘의 AI 코치"
+          title="오늘의 AI풍이"
+          speakerLabel="오늘의 AI풍이"
           message={getAiChatDisplayMessage(data)}
           statusLabel={getAiChatStatusLabel(data.aiChatStatus)}
-          generatedAtLabel={
-            data.aiChatStatus === 'READY' ? formatGeneratedAtLabel(data.aiChatGeneratedAt) : ''
-          }
           isLoading={data.aiChatStatus === 'CONNECTING' || data.aiChatStatus === 'GENERATING'}
-          icon={
-            <div className="rounded-[28px] bg-[#efe5b8] p-3">
-              <img src={scarecrowNormalIcon} alt="허수아비 캐릭터" className="h-16 w-16 object-contain" />
-            </div>
-          }
+          icon={<img src={scarecrowNormalIcon} alt="AI풍이 허수아비" className="h-32 w-32 object-contain" />}
         />
       </main>
 
@@ -204,7 +179,7 @@ const ChildHomePage = ({
           }
         }
 
-        setErrorMessage('홈 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setErrorMessage('홈 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -212,7 +187,7 @@ const ChildHomePage = ({
       }
     };
 
-    fetchChildHome();
+    void fetchChildHome();
 
     return () => {
       isMounted = false;
@@ -315,8 +290,7 @@ const ChildHomePage = ({
               ...currentData,
               aiChatStatus: 'ERROR',
               shouldConnectSse: false,
-              aiChat:
-                currentData.aiChat || payload?.message || 'AI 코치 메시지를 만드는 중 문제가 발생했어요.',
+              aiChat: currentData.aiChat || payload?.message || 'AI풍이 메시지를 만드는 중 문제가 발생했어요.',
             }
           : currentData
       );
@@ -331,7 +305,7 @@ const ChildHomePage = ({
               ...currentData,
               aiChatStatus: 'ERROR',
               shouldConnectSse: false,
-              aiChat: currentData.aiChat || 'AI 코치 메시지를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.',
+              aiChat: currentData.aiChat || 'AI풍이 메시지를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.',
             }
           : currentData
       );
@@ -346,7 +320,7 @@ const ChildHomePage = ({
   if (isLoading) {
     return (
       <div className="min-h-screen bg-transparent px-5 pb-28 pt-8">
-        <TopBar title="홈" subtitle="아이의 금융 정보를 불러오고 있어요." />
+        <TopBar title="홈" subtitle="페이지를 불러오고 있어요." />
       </div>
     );
   }
@@ -354,7 +328,7 @@ const ChildHomePage = ({
   if (!data || errorMessage) {
     return (
       <div className="min-h-screen bg-transparent px-5 pb-28 pt-8">
-        <TopBar title="홈" subtitle="홈 화면을 준비하지 못했어요." />
+        <TopBar title="홈" subtitle="홈 정보를 불러오지 못했어요." />
         <main className="mt-8 px-1">
           <div className="rounded-[28px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.82)] p-6 text-center shadow-[0_18px_36px_rgba(121,90,32,0.10)]">
             <p className="text-sm font-semibold text-[var(--yd-text-soft)]">
