@@ -28,7 +28,7 @@ public class CreditController {
         return ResponseBody.success(response);
     }
 
-    @GetMapping("/parent/children/{childId}/credit")
+    @GetMapping("/parents/children/{childId}/credit")
     public ResponseBody<CreditHistoryListResponse> getChildCreditHistories(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long childId,
