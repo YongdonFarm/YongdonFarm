@@ -39,7 +39,7 @@ public class ParentAllowanceHistoryService {
     public AllowanceSearchResponse search(Long parentId, Long childId, AllowanceSearchRequest request) {
         validateDateRange(request.dateFrom(), request.dateTo());
 
-        Child child = childRepository.findByIdAndParentId(childId, parentId)
+        Child child = childRepository.findByIdAndParent_Id(childId, parentId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
         User parent = userRepository.findById(parentId)
