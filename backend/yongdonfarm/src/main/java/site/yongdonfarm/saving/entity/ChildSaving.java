@@ -67,9 +67,9 @@ public class ChildSaving extends BaseEntity {
     }
 
     public static ChildSaving createChildSaving(User child, Long savingId,
-                                     LocalDate startDate, LocalDate endDate,
-                                     Integer registAmount, String rewardItem,
-                                     String signImageUrl) {
+                                                LocalDate startDate, LocalDate endDate,
+                                                Integer registAmount, String rewardItem,
+                                                String signImageUrl) {
         return ChildSaving.builder()
                 .child(child)
                 .savingId(savingId)
@@ -85,8 +85,16 @@ public class ChildSaving extends BaseEntity {
     public void updateRewardItem(String rewardItem) {
         this.rewardItem = rewardItem;
     }
-    public void deleteRewardItem(){this.rewardItem = null;}
+
+    public void deleteRewardItem() {
+        this.rewardItem = null;
+    }
+
     public void terminate() {
         this.status = SavingStatus.TERMINATED;
+    }
+
+    public void complete() {
+        this.status = SavingStatus.COMPLETE;
     }
 }

@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.credit.component.CreditScoreAppender;
+import site.yongdonfarm.credit.entity.EventType;
 import site.yongdonfarm.demand_deposit.constant.MoneyTransferType;
 import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositAccountOwnershipReader;
@@ -42,6 +44,10 @@ public class LoanApproveService {
     private final DemandDepositAccountOwnershipReader demandDepositAccountOwnershipReader;
     private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
     private final SsafyDemandDepositClient ssafyDemandDepositClient;
+
+    private static final int LOAN_APPROVE_CREDIT_SCORE_DELTA = -10;
+
+    private final CreditScoreAppender creditScoreAppender;
 
     public void approveLoan(
             AuthenticatedUser authenticatedUser,
@@ -97,6 +103,13 @@ public class LoanApproveService {
                         childLoan.getPrincipalAmount(),
                         childLoan.getRemainingAmount()
                 )
+        );
+
+        creditScoreAppender.append(
+                child,
+                LOAN_APPROVE_CREDIT_SCORE_DELTA,
+                EventType.LOAN,
+                childLoan.getId()
         );
     }
 
