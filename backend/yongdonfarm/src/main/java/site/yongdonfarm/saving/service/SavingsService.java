@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.credit.component.CreditScoreAppender;
+import site.yongdonfarm.credit.entity.EventType;
 import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.external.ssafy.client.SsafySavingClient;
@@ -24,7 +26,9 @@ import site.yongdonfarm.saving.dto.response.*;
 import site.yongdonfarm.saving.entity.*;
 import site.yongdonfarm.saving.repository.ChildSavingRepository;
 import site.yongdonfarm.saving.repository.SavingRepository;
+import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
 
 import java.time.LocalDate;
@@ -48,6 +52,8 @@ public class SavingsService {
     private final DemandDepositReader demandDepositReader;
     private final SsafySavingClient ssafySavingClient;
     private final SsafySavingRequestFactory ssafySavingRequestFactory;
+    private final ChildRepository childRepository;
+    private final CreditScoreAppender creditScoreAppender;
 
     private List<SavingTransactionItemResponse> mapSavingTransactions(
             InquireSavingPaymentRec rec,
@@ -252,7 +258,27 @@ public class SavingsService {
                 )
                 .orElseThrow(() -> new GlobalException(ErrorCode.ACTIVE_CHILD_SAVING_NOT_FOUND));
 
-        childSaving.terminate();
+        Child child = childRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        if (LocalDate.now().isBefore(childSaving.getEndDate())) {
+            childSaving.terminate();
+            creditScoreAppender.append(
+                    child,
+                    saving.getDecrease(),
+                    EventType.SAVING,
+                    childSaving.getId()
+            );
+            return;
+        }
+
+        childSaving.complete();
+        creditScoreAppender.append(
+                child,
+                saving.getIncrease(),
+                EventType.SAVING,
+                childSaving.getId()
+        );
     }
 
     @Transactional
