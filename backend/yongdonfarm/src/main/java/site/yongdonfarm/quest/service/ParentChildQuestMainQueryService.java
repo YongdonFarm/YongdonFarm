@@ -10,6 +10,7 @@ import site.yongdonfarm.quest.dto.response.ChildQuestItemResponse;
 import site.yongdonfarm.quest.dto.response.ParentQuestTemplateResponse;
 import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.ParentQuest;
+import site.yongdonfarm.quest.entity.QuestCategory;
 import site.yongdonfarm.quest.entity.QuestStatus;
 import site.yongdonfarm.quest.repository.ChildQuestRepository;
 import site.yongdonfarm.quest.repository.ParentQuestRepository;
@@ -27,7 +28,7 @@ public class ParentChildQuestMainQueryService {
     private final ChildQuestRepository childQuestRepository;
     private final ParentQuestRepository parentQuestRepository;
 
-    public ChildQuestMainResponse getChildQuestMain(Long parentId, Long childId) {
+    public ChildQuestMainResponse getChildQuestMain(Long parentId, Long childId, String category) {
         Child child = childRepository.findById(childId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
@@ -43,7 +44,7 @@ public class ParentChildQuestMainQueryService {
                 toChildQuestResponses(childQuestRepository.findByChildIdAndStatus(childId, QuestStatus.UNACTIVE));
 
         List<ParentQuestTemplateResponse> parentMakeQuestTemplate =
-                toParentQuestTemplateResponses(parentQuestRepository.findAllByChildIdOrderByIdDesc(childId));
+                getParentTemplates(childId, category);
 
         return new ChildQuestMainResponse(
                 child.getReviewScore(),
@@ -72,6 +73,30 @@ public class ParentChildQuestMainQueryService {
     }
 
     private List<ParentQuestTemplateResponse> toParentQuestTemplateResponses(List<ParentQuest> parentQuests) {
+        return parentQuests.stream()
+                .map(parentQuest -> new ParentQuestTemplateResponse(
+                        parentQuest.getId(),
+                        parentQuest.getName(),
+                        parentQuest.getContent(),
+                        parentQuest.getReward()
+                ))
+                .toList();
+    }
+
+    private List<ParentQuestTemplateResponse> getParentTemplates(
+            Long childId,
+            String category
+    ) {
+        List<ParentQuest> parentQuests;
+
+        if (category == null || category.isBlank()) {
+            parentQuests = parentQuestRepository.findAllByChildIdOrderByIdDesc(childId);
+        } else {
+            QuestCategory questCategory = QuestCategory.from(category);
+            parentQuests = parentQuestRepository
+                    .findAllByChildIdAndCategoryOrderByIdDesc(childId, questCategory);
+        }
+
         return parentQuests.stream()
                 .map(parentQuest -> new ParentQuestTemplateResponse(
                         parentQuest.getId(),
