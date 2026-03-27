@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import site.yongdonfarm.common.entity.BaseEntity;
+import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.User;
 
 import java.time.LocalDateTime;
@@ -28,7 +29,7 @@ public class ChildQuest extends BaseEntity {
 
     @ManyToOne(fetch = LAZY)
     @JoinColumn(name = "child_id", nullable = false)
-    private User child;
+    private Child child;
 
     @ManyToOne(fetch = LAZY)
     @JoinColumn(name = "parent_quest_id", nullable = false)
@@ -59,7 +60,7 @@ public class ChildQuest extends BaseEntity {
 
     @Builder(access = PRIVATE)
     private ChildQuest(
-            User child,
+            Child child,
             ParentQuest parentQuest,
             String title,
             String content,
@@ -80,7 +81,7 @@ public class ChildQuest extends BaseEntity {
         this.completeTime = completeTime;
     }
 
-    public static ChildQuest create(User child, ParentQuest parentQuest) {
+    public static ChildQuest create(Child child, ParentQuest parentQuest) {
         return ChildQuest.builder()
                 .child(child)
                 .parentQuest(parentQuest)
