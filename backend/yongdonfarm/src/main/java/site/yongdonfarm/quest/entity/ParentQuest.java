@@ -23,6 +23,9 @@ public class ParentQuest extends BaseEntity {
     @Column(name = "parent_id", nullable = false)
     private Long parentId;
 
+    @Column(name = "child_id", nullable = false)
+    private Long childId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "quest_id")
     private Quest quest;
@@ -43,6 +46,7 @@ public class ParentQuest extends BaseEntity {
     @Builder(access = PRIVATE)
     private ParentQuest(
             Long parentId,
+            Long childId,
             Quest quest,
             String name,
             String content,
@@ -50,6 +54,7 @@ public class ParentQuest extends BaseEntity {
             Long reward
     ) {
         this.parentId = parentId;
+        this.childId = childId;
         this.quest = quest;
         this.name = name;
         this.content = content;
@@ -57,19 +62,27 @@ public class ParentQuest extends BaseEntity {
         this.reward = reward;
     }
 
-    public static ParentQuest fromTemplate(Long parentId, Quest quest, String content) {
+    public static ParentQuest fromTemplate(
+            Long parentId,
+            Long childId,
+            Quest quest,
+            String content,
+            Long reward
+    ) {
         return ParentQuest.builder()
                 .parentId(parentId)
+                .childId(childId)
                 .quest(quest)
                 .name(quest.getName())
                 .content(content)
                 .category(quest.getCategory())
-                .reward(quest.getReward())
+                .reward(reward)
                 .build();
     }
 
     public static ParentQuest createCustom(
             Long parentId,
+            Long childId,
             String name,
             String content,
             QuestCategory category,
@@ -77,6 +90,7 @@ public class ParentQuest extends BaseEntity {
     ) {
         return ParentQuest.builder()
                 .parentId(parentId)
+                .childId(childId)
                 .name(name)
                 .content(content)
                 .category(category)
