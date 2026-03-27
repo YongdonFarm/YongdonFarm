@@ -17,6 +17,10 @@ import static jakarta.persistence.FetchType.LAZY;
 @Table(name = "child")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Child extends BaseEntity {
+
+    private static final int MIN_CREDIT_SCORE = 0;
+    private static final int MAX_CREDIT_SCORE = 1000;
+
     @Id
     @Column(name = "child_id")
     private Long id;
@@ -98,5 +102,9 @@ public class Child extends BaseEntity {
 
     public void updateLoanRate(Integer loanRate) {
         this.loanRate = loanRate;
+    }
+
+    public void updateCreditScore(int creditScore) {
+        this.creditScore = Math.max(MIN_CREDIT_SCORE, Math.min(MAX_CREDIT_SCORE, creditScore));
     }
 }

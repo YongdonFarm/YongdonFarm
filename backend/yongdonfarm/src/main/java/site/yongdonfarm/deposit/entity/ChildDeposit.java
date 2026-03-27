@@ -67,9 +67,9 @@ public class ChildDeposit extends BaseEntity {
     }
 
     public static ChildDeposit createChildDeposit(User child, Long depositId,
-                                      LocalDate startDate, LocalDate endDate,
-                                      Integer registAmount, String rewardItem,
-                                      String signImageUrl) {
+                                                  LocalDate startDate, LocalDate endDate,
+                                                  Integer registAmount, String rewardItem,
+                                                  String signImageUrl) {
         return ChildDeposit.builder()
                 .child(child)
                 .depositId(depositId)
@@ -85,11 +85,16 @@ public class ChildDeposit extends BaseEntity {
     public void updateRewardItem(String rewardItem) {
         this.rewardItem = rewardItem;
     }
-    public void deleteRewardItem(){
+
+    public void deleteRewardItem() {
         this.rewardItem = null;
     }
 
-    public void terminate(){
+    public void terminate() {
         this.status = DepositStatus.TERMINATED;
+    }
+
+    public void complete() {
+        this.status = DepositStatus.COMPLETE;
     }
 }

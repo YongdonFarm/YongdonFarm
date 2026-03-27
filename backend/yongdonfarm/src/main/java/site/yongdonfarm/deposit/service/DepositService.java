@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
+import site.yongdonfarm.credit.component.CreditScoreAppender;
+import site.yongdonfarm.credit.entity.EventType;
 import site.yongdonfarm.demand_deposit.dto.DemandDepositInfo;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositReader;
 import site.yongdonfarm.demand_deposit.reader.DemandDepositTransactionReader;
@@ -26,7 +28,9 @@ import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.DepositInfo;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositPaymentRec;
 import site.yongdonfarm.external.ssafy.dto.response.deposit.payload.InquireDepositProductsRec;
 import site.yongdonfarm.external.ssafy.factory.SsafyDepositRequestFactory;
+import site.yongdonfarm.user.entity.Child;
 import site.yongdonfarm.user.entity.User;
+import site.yongdonfarm.user.repository.ChildRepository;
 import site.yongdonfarm.user.repository.UserRepository;
 
 import java.time.LocalDate;
@@ -44,6 +48,9 @@ public class DepositService {
 
     private static final DateTimeFormatter TRADE_AT_FORMATTER =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final ChildRepository childRepository;
+    private final CreditScoreAppender creditScoreAppender;
 
     private List<DepositTransactionItemResponse> mapDepositTransactions(InquireDepositPaymentRec rec) {
         if (rec == null) {
@@ -151,7 +158,27 @@ public class DepositService {
                 )
                 .orElseThrow(() -> new GlobalException(ErrorCode.ACTIVE_CHILD_DEPOSIT_NOT_FOUND));
 
-        childDeposit.terminate();
+        Child child = childRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
+        if (LocalDate.now().isBefore(childDeposit.getEndDate())) {
+            childDeposit.terminate();
+            creditScoreAppender.append(
+                    child,
+                    deposit.getDecrease(),
+                    EventType.DEPOSIT,
+                    childDeposit.getId()
+            );
+            return;
+        }
+
+        childDeposit.complete();
+        creditScoreAppender.append(
+                child,
+                deposit.getIncrease(),
+                EventType.DEPOSIT,
+                childDeposit.getId()
+        );
     }
 
 
