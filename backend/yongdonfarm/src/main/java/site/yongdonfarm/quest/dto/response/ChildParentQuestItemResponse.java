@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ChildParentQuestItemResponse(
-        Long questId,
+        Long childQuestId,
         String title,
         String content,
         String category,
