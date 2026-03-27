@@ -22,6 +22,8 @@ public class QuestController {
     private final ParentQuestDetailQueryService parentQuestDetailQueryService;
     private final ParentQuestUpdateService parentQuestUpdateService;
     private final ParentQuestDeleteService parentQuestDeleteService;
+    private final ParentQuestIssueService parentQuestIssueService;
+    private final ParentQuestIssueCancelService parentQuestIssueCancelService;
 
     @GetMapping("/parents/quest-templates")
     public ResponseBody<QuestTemplateResponse> getQuestTemplates(
@@ -72,12 +74,30 @@ public class QuestController {
         return ResponseBody.success(response);
     }
 
+    @PostMapping("/parents/quest/{parentQuestId}/issue")
+    public ResponseBody<Void> issueParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long parentQuestId
+    ) {
+        parentQuestIssueService.issue(user.userId(), parentQuestId);
+        return ResponseBody.success(null);
+    }
+
     @DeleteMapping("/parents/quest/{parentQuestId}")
     public ResponseBody<Void> deleteParentQuest(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long parentQuestId
     ) {
         parentQuestDeleteService.delete(user.userId(), parentQuestId);
+        return ResponseBody.success(null);
+    }
+
+    @DeleteMapping("/parents/issue/{childQuestId}")
+    public ResponseBody<Void> cancelIssuedQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childQuestId
+    ) {
+        parentQuestIssueCancelService.cancel(user.userId(), childQuestId);
         return ResponseBody.success(null);
     }
 }

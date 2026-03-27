@@ -6,7 +6,7 @@ import site.yongdonfarm.quest.entity.QuestStatus;
 
 public enum ChildParentQuestStatus {
 
-    WAIT(QuestStatus.UNACTIVE),
+    WAIT(QuestStatus.WAIT),
     ACTIVE(QuestStatus.ACTIVE),
     REQUEST(QuestStatus.REQUEST),
     COMPLETE(QuestStatus.COMPLETE);

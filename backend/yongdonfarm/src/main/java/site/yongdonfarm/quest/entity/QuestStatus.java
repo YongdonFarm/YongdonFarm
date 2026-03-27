@@ -1,7 +1,7 @@
 package site.yongdonfarm.quest.entity;
 
 public enum QuestStatus {
-    UNACTIVE,
+    WAIT,
     ACTIVE,
     REQUEST,
     COMPLETE
