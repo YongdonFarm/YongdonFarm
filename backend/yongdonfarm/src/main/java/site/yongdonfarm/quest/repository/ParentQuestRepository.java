@@ -5,6 +5,7 @@ import site.yongdonfarm.quest.entity.ParentQuest;
 import site.yongdonfarm.quest.entity.QuestCategory;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ParentQuestRepository extends JpaRepository<ParentQuest, Long> {
     List<ParentQuest> findAllByChildIdOrderByIdDesc(Long childId);
@@ -12,4 +13,6 @@ public interface ParentQuestRepository extends JpaRepository<ParentQuest, Long> 
             Long childId,
             QuestCategory category
     );
+
+    Optional<ParentQuest> findByIdAndParentId(Long parentQuestId, Long parentId);
 }
