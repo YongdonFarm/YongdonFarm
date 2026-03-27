@@ -89,7 +89,7 @@ public class ChildQuest extends BaseEntity {
                 .content(parentQuest.getContent())
                 .category(parentQuest.getCategory())
                 .reward(parentQuest.getReward())
-                .status(UNACTIVE)
+                .status(WAIT)
                 .build();
     }
 
@@ -98,7 +98,7 @@ public class ChildQuest extends BaseEntity {
     }
 
     public void deactivate() {
-        this.status = UNACTIVE;
+        this.status = WAIT;
     }
 
     public void requestReview() {
