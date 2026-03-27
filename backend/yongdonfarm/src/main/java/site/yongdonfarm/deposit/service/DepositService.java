@@ -276,8 +276,10 @@ public class DepositService {
                 ))
                 .toList();
 
+        Long totalCount = depositRepository.countAvailableDeposits(userId);
+
         return new DepositProductListResponse(
-                String.valueOf(depositRepository.count()),
+                String.valueOf(totalCount),
                 String.valueOf(productList.size()),
                 hasNext,
                 productList

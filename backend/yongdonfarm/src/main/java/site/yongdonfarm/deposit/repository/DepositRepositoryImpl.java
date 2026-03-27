@@ -15,6 +15,7 @@ import static site.yongdonfarm.deposit.entity.QDeposit.deposit;
 
 @RequiredArgsConstructor
 public class DepositRepositoryImpl implements DepositRepositoryCustom {
+
     private final JPAQueryFactory queryFactory;
 
     @Override
@@ -38,6 +39,17 @@ public class DepositRepositoryImpl implements DepositRepositoryCustom {
                 .orderBy(deposit.id.desc())
                 .limit(size + 1L)
                 .fetch();
+    }
+
+    @Override
+    public Long countAvailableDeposits(Long userId) {
+        Long count = queryFactory
+                .select(deposit.count())
+                .from(deposit)
+                .where(notExistsActiveChildDeposit(userId))
+                .fetchOne();
+
+        return count == null ? 0L : count;
     }
 
     @Override

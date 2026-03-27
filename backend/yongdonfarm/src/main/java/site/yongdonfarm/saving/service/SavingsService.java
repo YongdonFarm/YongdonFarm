@@ -374,8 +374,10 @@ public class SavingsService {
                 ))
                 .toList();
 
+        Long totalCount = savingRepository.countAvailableSavings(userId);
+
         return new SavingProductListResponse(
-                String.valueOf(savingRepository.count()),
+                String.valueOf(totalCount),
                 String.valueOf(productList.size()),
                 hasNext,
                 productList

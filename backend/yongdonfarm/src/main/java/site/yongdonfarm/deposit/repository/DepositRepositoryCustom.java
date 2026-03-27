@@ -7,5 +7,8 @@ import java.util.List;
 
 public interface DepositRepositoryCustom {
     List<DepositProductInfo> findDepositProductInfos(Long userId, Long cursor, int size);
+
+    Long countAvailableDeposits(Long userId);
+
     Deposit findDepositById(Long productId);
 }

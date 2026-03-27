@@ -14,7 +14,8 @@ import static site.yongdonfarm.saving.entity.QChildSaving.childSaving;
 import static site.yongdonfarm.saving.entity.QSaving.saving;
 
 @RequiredArgsConstructor
-public class SavingRepositoryImpl implements SavingRepositoryCustom{
+public class SavingRepositoryImpl implements SavingRepositoryCustom {
+
     private final JPAQueryFactory queryFactory;
 
     @Override
@@ -38,6 +39,17 @@ public class SavingRepositoryImpl implements SavingRepositoryCustom{
                 .orderBy(saving.id.desc())
                 .limit(size + 1L)
                 .fetch();
+    }
+
+    @Override
+    public Long countAvailableSavings(Long userId) {
+        Long count = queryFactory
+                .select(saving.count())
+                .from(saving)
+                .where(notExistsActiveChildSaving(userId))
+                .fetchOne();
+
+        return count == null ? 0L : count;
     }
 
     @Override
