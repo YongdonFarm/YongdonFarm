@@ -23,7 +23,7 @@ public class ParentLoanCommandService {
             Long childId,
             UpdateLoanRateRequest request
     ) {
-        Child child = childRepository.findByIdAndParentId(childId, authenticatedUser.userId())
+        Child child = childRepository.findByIdAndParent_Id(childId, authenticatedUser.userId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
         child.updateLoanRate(request.loanRate());
@@ -33,7 +33,7 @@ public class ParentLoanCommandService {
             AuthenticatedUser authenticatedUser,
             Long childId
     ) {
-        Child child = childRepository.findByIdAndParentId(childId, authenticatedUser.userId())
+        Child child = childRepository.findByIdAndParent_Id(childId, authenticatedUser.userId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
         return new LoanRateResponse(child.getLoanRate());

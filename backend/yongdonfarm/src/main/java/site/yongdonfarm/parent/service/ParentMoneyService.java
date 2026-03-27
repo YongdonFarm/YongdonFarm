@@ -18,7 +18,7 @@ public class ParentMoneyService {
     private final ChildRepository childRepository;
 
     public ChildAllowanceResponse inquireAllowance(Long parentId, Long childId) {
-        Child child = childRepository.findByIdAndParentId(childId, parentId)
+        Child child = childRepository.findByIdAndParent_Id(childId, parentId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
         if (!child.isAllowanceSet()) {
@@ -33,7 +33,7 @@ public class ParentMoneyService {
 
     @Transactional
     public void setAllowance(Long parentId, Long childId, SetChildAllowanceRequest request) {
-        Child child = childRepository.findByIdAndParentId(childId, parentId)
+        Child child = childRepository.findByIdAndParent_Id(childId, parentId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
 
         validatePaymentDay(request.paymentDay());
