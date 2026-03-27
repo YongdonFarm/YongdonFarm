@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface ChildRepository extends JpaRepository<Child, Long>, ChildRepositoryCustom{
     boolean existsByIdAndParent_Id(Long childId, Long parentId);
-    Optional<Child> findByIdAndParentId(Long childId, Long parentId);
+    Optional<Child> findByIdAndParent_Id(Long childId, Long parentId);
 }
