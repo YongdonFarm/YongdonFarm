@@ -62,7 +62,7 @@ public class ParentChildQuestController {
         return ResponseBody.success(response);
     }
 
-    @PostMapping("/parents/issue/{childQuestId}/review")
+    @PostMapping("/issue/{childQuestId}/review")
     public ResponseBody<Void> reviewQuest(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long childQuestId,
