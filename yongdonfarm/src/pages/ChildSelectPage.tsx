@@ -1,30 +1,54 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import ChildSelectCard from '@/components/home/ChildSelectCard';
-import cowIcon from '@/assets/icons/cow.png';
-import scarecrowIcon from '@/assets/icons/scarecrow-happy.png';
+import { getParentMe, type ParentChildSummary } from '@/api/parent';
 
 interface ChildSelectPageProps {
-  onSelectComplete?: (childName: string) => void;
+  onSelectComplete?: (child: { childId: number; childName: string }) => void;
 }
 
-const linkedChildren = [
-  {
-    name: '김튼튼',
-    subtitle: '이번 주 금융 미션 3개가 진행 중이에요.',
-    badgeLabel: '우리집 농장',
-    imageUrl: cowIcon,
-  },
-  {
-    name: '박쑥쑥',
-    subtitle: '최근 저축 목표 달성률이 꾸준히 오르고 있어요.',
-    badgeLabel: '함께 자라요',
-    imageUrl: scarecrowIcon,
-  },
-];
-
 const ChildSelectPage = ({ onSelectComplete }: ChildSelectPageProps) => {
-  const [selectedChildName, setSelectedChildName] = useState<string | null>(null);
+  const [children, setChildren] = useState<ParentChildSummary[]>([]);
+  const [selectedChildId, setSelectedChildId] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchParentMe = async () => {
+      try {
+        setIsLoading(true);
+        setErrorMessage('');
+
+        const response = await getParentMe();
+
+        if (!isMounted) {
+          return;
+        }
+
+        setChildren(response.data.children);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setErrorMessage('아이 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchParentMe();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const selectedChild = children.find((child) => child.childId === selectedChildId) ?? null;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[linear-gradient(180deg,_#FFF8DD_0%,_#F7EFC7_45%,_#F4E6D5_100%)] text-[var(--yd-text)]">
@@ -40,33 +64,43 @@ const ChildSelectPage = ({ onSelectComplete }: ChildSelectPageProps) => {
           className="text-center"
         >
           <h1 className="text-[1.9rem] font-black tracking-[-0.04em] text-[var(--yd-text)] sm:text-[2.1rem]">
-            함께 들어갈 자녀를 선택해 주세요
+            아이 계정을 선택해 주세요
           </h1>
           <p className="mt-3 text-[13px] leading-6 text-[var(--yd-text-soft)] sm:text-[15px]">
-            연결된 자녀의 농장 중에서 이번에 살펴볼 대상을 선택할 수 있어요.
+            선택한 아이의 용돈 농장 홈으로 바로 이동할게요.
           </p>
         </motion.header>
 
-        <section className="mt-8 grid grid-cols-2 gap-3">
-          {linkedChildren.map((child, index) => (
-            <motion.div
-              key={child.name}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: index * 0.08, ease: 'easeOut' }}
-              className="h-full"
-            >
-              <ChildSelectCard
-                name={child.name}
-                imageUrl={child.imageUrl}
-                subtitle={child.subtitle}
-                badgeLabel={child.badgeLabel}
-                selected={selectedChildName === child.name}
-                onClick={() => setSelectedChildName(child.name)}
-              />
-            </motion.div>
-          ))}
-        </section>
+        {errorMessage ? (
+          <div className="mt-8 rounded-[28px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.86)] p-6 text-center shadow-[0_18px_34px_rgba(121,90,32,0.10)]">
+            <p className="text-sm font-semibold text-[#d64545]">{errorMessage}</p>
+          </div>
+        ) : null}
+
+        {isLoading ? (
+          <div className="mt-8 rounded-[28px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.86)] p-6 text-center shadow-[0_18px_34px_rgba(121,90,32,0.10)]">
+            <p className="text-sm font-semibold text-[var(--yd-text-soft)]">아이 목록을 불러오는 중이에요.</p>
+          </div>
+        ) : (
+          <section className="mt-8 grid grid-cols-2 gap-3">
+            {children.map((child, index) => (
+              <motion.div
+                key={child.childId}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: index * 0.08, ease: 'easeOut' }}
+                className="h-full"
+              >
+                <ChildSelectCard
+                  name={child.nickname}
+                  imageUrl={child.profileImageUrl}
+                  selected={selectedChildId === child.childId}
+                  onClick={() => setSelectedChildId(child.childId)}
+                />
+              </motion.div>
+            ))}
+          </section>
+        )}
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -77,18 +111,21 @@ const ChildSelectPage = ({ onSelectComplete }: ChildSelectPageProps) => {
           <button
             type="button"
             onClick={() => {
-              if (selectedChildName) {
-                onSelectComplete?.(selectedChildName);
+              if (selectedChild) {
+                onSelectComplete?.({
+                  childId: selectedChild.childId,
+                  childName: selectedChild.nickname,
+                });
               }
             }}
-            disabled={!selectedChildName}
+            disabled={!selectedChild || isLoading || Boolean(errorMessage)}
             className={`w-full rounded-[26px] px-5 py-4 text-[13px] font-black transition-all ${
-              selectedChildName
+              selectedChild && !isLoading && !errorMessage
                 ? 'bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] text-[var(--yd-text)] shadow-[0_16px_28px_rgba(197,151,44,0.24)] hover:-translate-y-0.5'
                 : 'cursor-not-allowed bg-[#e6dcc1] text-[#8d836d]'
             }`}
           >
-            다음
+            선택 완료
           </button>
         </motion.div>
       </main>
