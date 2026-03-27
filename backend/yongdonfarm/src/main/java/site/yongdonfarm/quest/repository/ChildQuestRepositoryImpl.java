@@ -6,8 +6,10 @@ import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.QuestStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 import static site.yongdonfarm.quest.entity.QChildQuest.childQuest;
+import static site.yongdonfarm.user.entity.QChild.child;
 
 @RequiredArgsConstructor
 public class ChildQuestRepositoryImpl implements ChildQuestRepositoryCustom {
@@ -27,5 +29,19 @@ public class ChildQuestRepositoryImpl implements ChildQuestRepositoryCustom {
                         childQuest.id.desc()
                 )
                 .fetch();
+    }
+
+    @Override
+    public Optional<ChildQuest> findRequestQuestDetailById(Long childQuestId) {
+        return Optional.ofNullable(
+                queryFactory
+                        .selectFrom(childQuest)
+                        .join(childQuest.child, child).fetchJoin()
+                        .where(
+                                childQuest.id.eq(childQuestId),
+                                childQuest.status.eq(QuestStatus.REQUEST)
+                        )
+                        .fetchOne()
+        );
     }
 }
