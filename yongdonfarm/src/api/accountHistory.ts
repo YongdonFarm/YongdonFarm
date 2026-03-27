@@ -16,7 +16,7 @@ export interface AccountTransaction {
   tradeAt: string;
   amount: number;
   balance: number;
-  description: string;
+  description?: string;
 }
 
 export interface AccountHistorySearchData {
@@ -24,20 +24,44 @@ export interface AccountHistorySearchData {
   transactions: AccountTransaction[];
 }
 
+export interface LoanTransaction {
+  transactionId: number;
+  tradeAt: string;
+  amount: number;
+  balance: number;
+}
+
+export interface LoanHistoryData {
+  loan: {
+    loanId: number;
+    name: string;
+    remainingAmount: number;
+    totalAmount: number;
+  };
+  transactions: LoanTransaction[];
+}
+
+const createSearchBody = (payload: AccountHistorySearchRequest) => ({
+  dateFrom: payload.dateFrom,
+  dateTo: payload.dateTo,
+  type: payload.type,
+  sort: payload.sort,
+});
+
 export const searchDemandDepositTransactions = (payload: AccountHistorySearchRequest) =>
   apiFetchJson<ApiResponse<AccountHistorySearchData>>('/demandeposit/transactions/search', {
     method: 'POST',
-    body: {
-      dateFrom: payload.dateFrom,
-      dateTo: payload.dateTo,
-      type: payload.type,
-      sort: payload.sort,
-    },
+    body: createSearchBody(payload),
   });
 
-export const getDepositTransactions = (depositId: number) =>
+export const searchDepositTransactions = (
+  depositId: number
+) =>
   apiFetchJson<ApiResponse<AccountHistorySearchData>>(
-    `/deposits/${depositId}/transactions/search`
+    `/deposits/${depositId}/transactions/search`,
+    {
+      method: 'GET'
+    }
   );
 
 export const searchSavingTransactions = (
@@ -48,11 +72,18 @@ export const searchSavingTransactions = (
     `/savings/${savingId}/transactions/search`,
     {
       method: 'POST',
-      body: {
-        dateFrom: payload.dateFrom,
-        dateTo: payload.dateTo,
-        type: payload.type,
-        sort: payload.sort,
-      },
+      body: createSearchBody(payload),
+    }
+  );
+
+export const searchLoanTransactions = (
+  userLoanId: number,
+  payload: AccountHistorySearchRequest
+) =>
+  apiFetchJson<ApiResponse<LoanHistoryData>>(
+    `/loans/${userLoanId}/transactions/search`,
+    {
+      method: 'POST',
+      body: createSearchBody(payload),
     }
   );

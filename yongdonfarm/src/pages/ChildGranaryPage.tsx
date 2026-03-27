@@ -1,37 +1,124 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { getChildAssets, type ChildAssetsData } from '@/api/child';
 import rewardIcon from '@/assets/icons/reward.svg';
 import CategoryChip from '@/components/bank-products/CategoryChip';
-import BottomTabBar from '@/components/common/BottomTabBar';
 import BaseCard from '@/components/common/BaseCard';
+import BottomTabBar from '@/components/common/BottomTabBar';
 import PrimaryButton from '@/components/common/PrimaryButton';
-import {
-  granaryCategoryLabels,
-  granaryProducts,
-  type GranaryCategory,
-  type GranaryProduct,
-} from '@/constants/granary';
+import { granaryCategoryLabels, type GranaryCategory } from '@/constants/granary';
 import { createChildHomeTabs } from '@/constants/navigation';
 
 interface ChildGranaryPageProps {
   onHomeClick?: () => void;
   onProductPageClick?: () => void;
   onQuestClick?: () => void;
-  onProductClick?: (productId: string) => void;
-  onLoanRepaymentClick?: (payload: { productId: string; productName: string }) => void;
+  onProductClick?: (payload: {
+    productId: string;
+    rawProductId: string;
+    category: GranaryCategory;
+    productName: string;
+    accountNumber: string;
+  }) => void;
+  onLoanRepaymentClick?: (payload: {
+    productId: string;
+    userLoanId: string;
+    productName: string;
+  }) => void;
 }
 
 interface GranaryLocationState {
   initialCategory?: GranaryCategory;
 }
 
+interface GranaryAssetItem {
+  id: string;
+  rawProductId: string;
+  category: GranaryCategory;
+  name: string;
+  accountNumber: string;
+  gift?: string;
+  amountLabel?: string;
+  rateLabel?: string;
+  loanStatus?: 'ACTIVE' | 'PENDING';
+  loanStartedAt?: string;
+  loanRequestedAt?: string;
+  remainingAmountLabel?: string;
+  requestedAmountLabel?: string;
+  userLoanId?: string;
+}
+
 const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
+
+const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
+const formatRate = (value: number) => `연 ${value}%`;
+
+const formatDate = (value: string) => {
+  const parsedDate = new Date(value);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return '-';
+  }
+
+  const year = parsedDate.getFullYear();
+  const month = `${parsedDate.getMonth() + 1}`.padStart(2, '0');
+  const day = `${parsedDate.getDate()}`.padStart(2, '0');
+
+  return `${year}.${month}.${day}`;
+};
+
+const toGranarySections = (data: ChildAssetsData): Record<GranaryCategory, GranaryAssetItem[]> => ({
+  deposit: data.deposits.map((deposit) => ({
+    id: `deposit-${deposit.productId}`,
+    rawProductId: String(deposit.productId),
+    category: 'deposit',
+    name: deposit.name,
+    accountNumber: deposit.accountNumber,
+    gift: deposit.reward ?? undefined,
+    amountLabel: `잔액 ${formatCurrency(deposit.balance)}`,
+    rateLabel: formatRate(deposit.interestRate),
+  })),
+  saving: data.savings.map((saving) => ({
+    id: `saving-${saving.productId}`,
+    rawProductId: String(saving.productId),
+    category: 'saving',
+    name: saving.name,
+    accountNumber: saving.accountNumber,
+    gift: saving.reward ?? undefined,
+    amountLabel: `잔액 ${formatCurrency(saving.balance)}`,
+    rateLabel: formatRate(saving.interestRate),
+  })),
+  loan: [
+    ...data.loans.active.map((loan) => ({
+      id: `loan-${loan.userLoanId}`,
+      rawProductId: String(loan.userLoanId),
+      category: 'loan' as const,
+      name: loan.name,
+      accountNumber: '',
+      loanStatus: 'ACTIVE' as const,
+      loanStartedAt: formatDate(loan.loanDate),
+      remainingAmountLabel: formatCurrency(loan.remainingAmount),
+      userLoanId: String(loan.userLoanId),
+    })),
+    ...data.loans.pending.map((loan) => ({
+      id: `loan-${loan.userLoanId}`,
+      rawProductId: String(loan.userLoanId),
+      category: 'loan' as const,
+      name: loan.name,
+      accountNumber: '',
+      loanStatus: 'PENDING' as const,
+      loanRequestedAt: formatDate(loan.requestedAt),
+      requestedAmountLabel: formatCurrency(loan.loanAmount),
+      userLoanId: String(loan.userLoanId),
+    })),
+  ],
+});
 
 const DefaultProductCard = ({
   product,
   onClick,
 }: {
-  product: GranaryProduct;
+  product: GranaryAssetItem;
   onClick?: () => void;
 }) => (
   <button type="button" onClick={onClick} className="block w-full text-left">
@@ -68,59 +155,66 @@ const DefaultProductCard = ({
 
 const LoanProductCard = ({
   product,
+  onClick,
   onRepaymentClick,
 }: {
-  product: GranaryProduct;
+  product: GranaryAssetItem;
+  onClick?: () => void;
   onRepaymentClick?: () => void;
 }) => {
   const isActiveLoan = product.loanStatus === 'ACTIVE';
 
   return (
-    <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none">
-      <div className="space-y-4">
-        <h3 className="text-[1.12rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-          {product.name}
-        </h3>
+    <button type="button" onClick={onClick} className="block w-full text-left">
+      <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none transition hover:-translate-y-0.5">
+        <div className="space-y-4">
+          <h3 className="text-[1.12rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+            {product.name}
+          </h3>
 
-        {isActiveLoan ? (
-          <div className="space-y-4">
-            <div className="flex justify-end">
-              <PrimaryButton
-                type="button"
-                fullWidth={false}
-                className="w-[48%] rounded-full border-2 border-[#1F1A14] bg-white px-6 py-3 text-[0.95rem] text-[#1F1A14] shadow-none hover:bg-[#fff8e5]"
-                onClick={onRepaymentClick}
-              >
-                상환하기
-              </PrimaryButton>
+          {isActiveLoan ? (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <PrimaryButton
+                  type="button"
+                  fullWidth={false}
+                  className="w-[48%] rounded-full border-2 border-[#1F1A14] bg-white px-6 py-3 text-[0.95rem] text-[#1F1A14] shadow-none hover:bg-[#fff8e5]"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRepaymentClick?.();
+                  }}
+                >
+                  상환하기
+                </PrimaryButton>
+              </div>
+
+              <div className="flex items-end justify-between gap-4">
+                <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
+                  대출일 {product.loanStartedAt ?? '-'}
+                </p>
+                <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
+                  남은 금액 {product.remainingAmountLabel ?? '-'}
+                </p>
+              </div>
             </div>
-
+          ) : (
             <div className="flex items-end justify-between gap-4">
               <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
-                대출일자 - {product.loanStartedAt ?? '-'}
+                요청 금액 {product.requestedAmountLabel ?? '-'}
               </p>
-              <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
-                남은 대출금액 - {product.remainingAmountLabel ?? '-'}
-              </p>
+              <div className="text-right">
+                <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
+                  신청일 {product.loanRequestedAt ?? '-'}
+                </p>
+                <p className="mt-2 text-[0.9rem] font-black text-[var(--yd-text-soft)]">
+                  승인 대기 중이에요.
+                </p>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="flex items-end justify-between gap-4">
-            <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
-              대출 원금 - {product.requestedAmountLabel ?? '-'}
-            </p>
-            <div className="text-right">
-              <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
-                신청일자 - {product.loanRequestedAt ?? '-'}
-              </p>
-              <p className="mt-2 text-[0.9rem] font-black text-[var(--yd-text-soft)]">
-                부모님 승인 대기중...
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-    </BaseCard>
+          )}
+        </div>
+      </BaseCard>
+    </button>
   );
 };
 
@@ -136,6 +230,9 @@ const ChildGranaryPage = ({
   const initialCategory = locationState.initialCategory ?? 'deposit';
 
   const [selectedCategory, setSelectedCategory] = useState<GranaryCategory>(initialCategory);
+  const [assets, setAssets] = useState<ChildAssetsData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const sectionRefs = useRef<Record<GranaryCategory, HTMLElement | null>>({
     deposit: null,
     saving: null,
@@ -143,11 +240,54 @@ const ChildGranaryPage = ({
   });
   const hasScrolledToInitialCategory = useRef(false);
 
+  const productsByCategory = useMemo(
+    () => (assets ? toGranarySections(assets) : { deposit: [], saving: [], loan: [] }),
+    [assets]
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchAssets = async () => {
+      try {
+        setIsLoading(true);
+        setErrorMessage('');
+
+        const response = await getChildAssets();
+
+        if (!isMounted) {
+          return;
+        }
+
+        setAssets(response.data);
+      } catch {
+        if (!isMounted) {
+          return;
+        }
+
+        setErrorMessage('곡식 상품 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchAssets();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   useEffect(() => {
     const observers = categories
       .map((category) => {
         const element = sectionRefs.current[category];
-        if (!element) return null;
+
+        if (!element) {
+          return null;
+        }
 
         const observer = new IntersectionObserver(
           (entries) => {
@@ -216,7 +356,7 @@ const ChildGranaryPage = ({
         <div className="mx-auto max-w-[500px] px-4 pb-3 pt-5">
           <header>
             <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-              내 쌀가마니
+              곡식 창고
             </h1>
           </header>
 
@@ -248,31 +388,68 @@ const ChildGranaryPage = ({
               </h2>
 
               <div className="space-y-3">
-                {granaryProducts
-                  .filter((product) => product.category === category)
-                  .map((product) =>
-                    category === 'loan' ? (
-                      <LoanProductCard
-                        key={product.id}
-                        product={product}
-                        onRepaymentClick={
-                          product.loanStatus === 'ACTIVE'
-                            ? () => onLoanRepaymentClick?.({ productId: product.id, productName: product.name })
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <DefaultProductCard
-                        key={product.id}
-                        product={product}
-                        onClick={() => onProductClick?.(product.id)}
-                      />
-                    )
-                  )}
+                {productsByCategory[category].length === 0 && !isLoading ? (
+                  <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none">
+                    <p className="text-[0.95rem] font-bold text-[var(--yd-text-soft)]">
+                      {errorMessage || `${granaryCategoryLabels[category]} 상품이 아직 없어요.`}
+                    </p>
+                  </BaseCard>
+                ) : null}
+
+                {productsByCategory[category].map((product) =>
+                  category === 'loan' ? (
+                    <LoanProductCard
+                      key={product.id}
+                      product={product}
+                      onClick={
+                        product.loanStatus === 'ACTIVE'
+                          ? () =>
+                              onProductClick?.({
+                                productId: product.id,
+                                rawProductId: product.rawProductId,
+                                category: product.category,
+                                productName: product.name,
+                                accountNumber: product.accountNumber,
+                              })
+                          : undefined
+                      }
+                      onRepaymentClick={
+                        product.loanStatus === 'ACTIVE'
+                          ? () =>
+                              onLoanRepaymentClick?.({
+                                productId: product.id,
+                                userLoanId: product.userLoanId ?? product.rawProductId,
+                                productName: product.name,
+                              })
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <DefaultProductCard
+                      key={product.id}
+                      product={product}
+                      onClick={() =>
+                        onProductClick?.({
+                          productId: product.id,
+                          rawProductId: product.rawProductId,
+                          category: product.category,
+                          productName: product.name,
+                          accountNumber: product.accountNumber,
+                        })
+                      }
+                    />
+                  )
+                )}
               </div>
             </section>
           ))}
         </section>
+
+        {isLoading ? (
+          <div className="py-6 text-center text-sm font-semibold text-[var(--yd-text-soft)]">
+            곡식 창고 정보를 불러오고 있어요.
+          </div>
+        ) : null}
       </main>
 
       <BottomTabBar items={tabItems} />

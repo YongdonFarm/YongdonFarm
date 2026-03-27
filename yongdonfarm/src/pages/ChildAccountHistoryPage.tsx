@@ -98,7 +98,7 @@ const ChildAccountHistoryPage = ({
       setRecords(
         response.data.transactions.map((transaction) => ({
           id: String(transaction.transactionId),
-          title: transaction.description,
+          title: transaction.description ?? '',
           amount: transaction.amount,
           balance: transaction.balance,
           date: new Date(transaction.tradeAt),

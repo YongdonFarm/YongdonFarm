@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import type { AccountHistoryFilters, AccountHistoryRecord } from '@/components/common/AccountHistoryPageBase';
 import ActionButton from '@/components/common/ActionButton';
 import AccountHistoryPageBase from '@/components/common/AccountHistoryPageBase';
@@ -7,16 +7,15 @@ import BaseCard from '@/components/common/BaseCard';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import ProductTerminationModal from '@/components/common/ProductTerminationModal';
 import {
-  getDepositTransactions,
+  searchDepositTransactions,
+  searchLoanTransactions,
   searchSavingTransactions,
   type AccountHistorySearchData,
   type AccountHistorySearchRequest,
+  type LoanHistoryData,
 } from '@/api/accountHistory';
-import {
-  terminateDepositAccount,
-  terminateSavingAccount,
-} from '@/api/bankProducts';
-import { getGranaryProductById, type GranaryCategory } from '@/constants/granary';
+import { terminateDepositAccount, terminateSavingAccount } from '@/api/bankProducts';
+import type { GranaryCategory } from '@/constants/granary';
 
 interface SavingTransferPayload {
   productId: string;
@@ -26,6 +25,7 @@ interface SavingTransferPayload {
 
 interface LoanRepaymentPayload {
   productId: string;
+  userLoanId?: string;
   productName: string;
 }
 
@@ -37,11 +37,23 @@ interface ChildGranaryProductHistoryPageProps {
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
 }
 
+interface GranaryProductLocationState {
+  category?: GranaryCategory;
+  rawProductId?: string;
+  productName?: string;
+  accountNumber?: string;
+}
+
 interface ProductSummaryCardProps {
   productId: string;
+  rawProductId: string;
   category: GranaryCategory;
   name: string;
   accountNumber: string;
+  loanSummary?: {
+    remainingAmount: number;
+    totalAmount: number;
+  } | null;
   onTermsClick?: (productId: string) => void;
   onSavingTransferClick?: (payload: SavingTransferPayload) => void;
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
@@ -66,23 +78,57 @@ const mapSortOrder = (value: AccountHistoryFilters['sortOrder']) =>
 const mapTransactionsToRecords = (data: AccountHistorySearchData): AccountHistoryRecord[] =>
   data.transactions.map((transaction) => ({
     id: String(transaction.transactionId),
-    title: transaction.description,
+    title: transaction.description ?? '',
     amount: transaction.amount,
     balance: transaction.balance,
     date: new Date(transaction.tradeAt),
   }));
 
-const parseNumericProductId = (productId: string) => {
-  const [, numericPart] = productId.split('-');
-  const parsed = Number(numericPart);
-  return Number.isFinite(parsed) ? parsed : null;
+const mapLoanTransactionsToRecords = (data: LoanHistoryData): AccountHistoryRecord[] =>
+  data.transactions.map((transaction) => ({
+    id: String(transaction.transactionId),
+    title: transaction.amount >= 0 ? '대출' : '대출 상환',
+    amount: transaction.amount,
+    balance: transaction.balance,
+    date: new Date(transaction.tradeAt),
+  }));
+
+const getDefaultFilters = (): AccountHistorySearchRequest => {
+  const endDate = new Date();
+  const startDate = new Date(endDate);
+  startDate.setMonth(startDate.getMonth() - 1);
+
+  return {
+    dateFrom: formatRequestDate(startDate),
+    dateTo: formatRequestDate(endDate),
+    type: 'ALL',
+    sort: 'LATEST',
+  };
+};
+
+const parseProductRoute = (productId: string) => {
+  const [category, rawProductId] = productId.split('-');
+
+  if (
+    (category === 'deposit' || category === 'saving' || category === 'loan') &&
+    rawProductId
+  ) {
+    return {
+      category,
+      rawProductId,
+    } as { category: GranaryCategory; rawProductId: string };
+  }
+
+  return null;
 };
 
 const ProductSummaryCard = ({
   productId,
+  rawProductId,
   category,
   name,
   accountNumber,
+  loanSummary,
   onTermsClick,
   onSavingTransferClick,
   onLoanRepaymentClick,
@@ -137,12 +183,18 @@ const ProductSummaryCard = ({
         type="button"
         fullWidth={false}
         className="rounded-[10px] px-5 py-2.5 text-[0.85rem] shadow-none"
-        onClick={() => onLoanRepaymentClick?.({ productId, productName: name })}
+        onClick={() =>
+          onLoanRepaymentClick?.({
+            productId,
+            userLoanId: rawProductId,
+            productName: name,
+          })
+        }
       >
         상환하기
       </PrimaryButton>,
     ];
-  }, [accountNumber, category, name, onLoanRepaymentClick, onSavingTransferClick, onTermsClick, productId]);
+  }, [accountNumber, category, name, onLoanRepaymentClick, onSavingTransferClick, onTermsClick, productId, rawProductId]);
 
   return (
     <BaseCard className="rounded-[30px] border-[rgba(63,44,28,0.18)] bg-white/90 px-6 py-5 shadow-none">
@@ -151,9 +203,15 @@ const ProductSummaryCard = ({
           <h2 className="text-[1.15rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
             {name}
           </h2>
-          <p className="text-[0.95rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
-            {accountNumber}
-          </p>
+          {category === 'loan' && loanSummary ? (
+            <p className="text-[0.95rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
+              남은 금액 {loanSummary.remainingAmount.toLocaleString('ko-KR')}원 / 전체 {loanSummary.totalAmount.toLocaleString('ko-KR')}원
+            </p>
+          ) : accountNumber ? (
+            <p className="text-[0.95rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
+              {accountNumber}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">{actionButtons}</div>
@@ -170,18 +228,29 @@ const ChildGranaryProductHistoryPage = ({
   onLoanRepaymentClick,
 }: ChildGranaryProductHistoryPageProps) => {
   const { productId } = useParams();
+  const location = useLocation();
+  const locationState = (location.state ?? {}) as GranaryProductLocationState;
+  const parsedProduct = productId ? parseProductRoute(productId) : null;
+  const category = locationState.category ?? parsedProduct?.category;
+  const rawProductId = locationState.rawProductId ?? parsedProduct?.rawProductId;
+  const numericProductId = rawProductId ? Number(rawProductId) : NaN;
+
   const [isTerminationModalOpen, setIsTerminationModalOpen] = useState(false);
   const [records, setRecords] = useState<AccountHistoryRecord[]>([]);
-  const [accountNumber, setAccountNumber] = useState('');
+  const [accountNumber, setAccountNumber] = useState(locationState.accountNumber ?? '');
+  const [loanSummary, setLoanSummary] = useState<{
+    remainingAmount: number;
+    totalAmount: number;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isTerminateSubmitting, setIsTerminateSubmitting] = useState(false);
   const [terminateErrorMessage, setTerminateErrorMessage] = useState('');
-  const product = productId ? getGranaryProductById(productId) : undefined;
-  const numericProductId = product ? parseNumericProductId(product.id) : null;
+
+  const productName = locationState.productName ?? '상품';
 
   const loadDepositHistory = useCallback(async () => {
-    if (!product || product.category !== 'deposit' || numericProductId === null) {
+    if (category !== 'deposit' || !Number.isFinite(numericProductId)) {
       return;
     }
 
@@ -189,19 +258,20 @@ const ChildGranaryProductHistoryPage = ({
     setErrorMessage('');
 
     try {
-      const response = await getDepositTransactions(numericProductId);
+      const response = await searchDepositTransactions(numericProductId);
       setAccountNumber(response.data.accountNumber);
+      setLoanSummary(null);
       setRecords(mapTransactionsToRecords(response.data));
     } catch {
-      setErrorMessage('거래 내역을 불러오지 못했어요.');
+      setErrorMessage('예금 거래내역을 불러오지 못했어요.');
     } finally {
       setIsLoading(false);
     }
-  }, [numericProductId, product]);
+  }, [category, numericProductId]);
 
   const loadSavingHistory = useCallback(
     async (filters: AccountHistoryFilters) => {
-      if (!product || product.category !== 'saving' || numericProductId === null) {
+      if (category !== 'saving' || !Number.isFinite(numericProductId)) {
         return;
       }
 
@@ -218,18 +288,42 @@ const ChildGranaryProductHistoryPage = ({
       try {
         const response = await searchSavingTransactions(numericProductId, payload);
         setAccountNumber(response.data.accountNumber);
+        setLoanSummary(null);
         setRecords(mapTransactionsToRecords(response.data));
       } catch {
-        setErrorMessage('거래 내역을 불러오지 못했어요.');
+        setErrorMessage('적금 거래내역을 불러오지 못했어요.');
       } finally {
         setIsLoading(false);
       }
     },
-    [numericProductId, product]
+    [category, numericProductId]
   );
 
+  const loadLoanHistory = useCallback(async () => {
+    if (category !== 'loan' || !Number.isFinite(numericProductId)) {
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const response = await searchLoanTransactions(numericProductId, getDefaultFilters());
+      setAccountNumber('');
+      setLoanSummary({
+        remainingAmount: response.data.loan.remainingAmount,
+        totalAmount: response.data.loan.totalAmount,
+      });
+      setRecords(mapLoanTransactionsToRecords(response.data));
+    } catch {
+      setErrorMessage('대출 거래내역을 불러오지 못했어요.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [category, numericProductId]);
+
   const handleTerminateConfirm = useCallback(async () => {
-    if (!product || numericProductId === null) {
+    if (!Number.isFinite(numericProductId) || !category) {
       return;
     }
 
@@ -237,64 +331,61 @@ const ChildGranaryProductHistoryPage = ({
     setTerminateErrorMessage('');
 
     try {
-      if (product.category === 'deposit') {
+      if (category === 'deposit') {
         await terminateDepositAccount(numericProductId);
-      } else if (product.category === 'saving') {
+      } else if (category === 'saving') {
         await terminateSavingAccount(numericProductId);
       }
 
       setIsTerminationModalOpen(false);
       onTerminateConfirm?.();
     } catch {
-      setTerminateErrorMessage('해지하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setTerminateErrorMessage('해지하지 못했어요. 잠시 후 다시 확인해 주세요.');
     } finally {
       setIsTerminateSubmitting(false);
     }
-  }, [numericProductId, onTerminateConfirm, product]);
+  }, [category, numericProductId, onTerminateConfirm]);
 
   useEffect(() => {
-    if (!product) {
-      return;
-    }
-
-    if (product.category === 'deposit') {
+    if (category === 'deposit') {
       void loadDepositHistory();
       return;
     }
 
-    if (product.category === 'loan') {
-      setAccountNumber(product.accountNumber);
-      setRecords(product.history);
+    if (category === 'loan') {
+      void loadLoanHistory();
     }
-  }, [loadDepositHistory, product]);
+  }, [category, loadDepositHistory, loadLoanHistory]);
 
-  if (!product) {
+  if (!productId || !category || !rawProductId || !Number.isFinite(numericProductId)) {
     return <Navigate to="/child/store" replace />;
   }
 
   return (
     <>
       <AccountHistoryPageBase
-        title="상품 거래 내역"
-        records={product.category === 'loan' ? product.history : records}
+        title="거래내역"
+        records={records}
         onBack={onBack}
         isLoading={isLoading}
         errorMessage={errorMessage}
-        showFilters={product.category === 'saving'}
-        onFiltersChange={product.category === 'saving' ? loadSavingHistory : undefined}
+        showFilters={category === 'saving'}
+        onFiltersChange={category === 'saving' ? loadSavingHistory : undefined}
         headerContent={
           <ProductSummaryCard
-            productId={product.id}
-            category={product.category}
-            name={product.name}
-            accountNumber={accountNumber || product.accountNumber}
+            productId={productId}
+            rawProductId={rawProductId}
+            category={category}
+            name={productName}
+            accountNumber={accountNumber}
+            loanSummary={loanSummary}
             onTermsClick={onTermsClick}
             onSavingTransferClick={onSavingTransferClick}
             onLoanRepaymentClick={onLoanRepaymentClick}
           />
         }
         footerContent={
-          product.category === 'loan' ? null : (
+          category === 'loan' ? null : (
             <div className="pb-6">
               <button
                 type="button"
@@ -311,10 +402,10 @@ const ChildGranaryProductHistoryPage = ({
         }
       />
 
-      {product.category === 'loan' ? null : (
+      {category === 'loan' ? null : (
         <ProductTerminationModal
           open={isTerminationModalOpen}
-          productName={product.name}
+          productName={productName}
           onCancel={() => {
             if (isTerminateSubmitting) {
               return;

@@ -13,6 +13,7 @@ interface ChildTransferAuthPageProps {
 interface TransferAuthState {
   source?: 'granary-saving' | 'granary-loan';
   productId?: string;
+  userLoanId?: string;
   productName?: string;
   senderAccountTitle?: string;
   senderAccountNumber?: string;
@@ -60,9 +61,9 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
     if (state?.source === 'granary-saving') {
       return {
-        title: '적금 이체가 완료되었어요',
-        description: `${state.productName ?? '적금'} 통장으로\n${amount}을 이체했어요.`,
-        authDescription: '적금 이체를 위해 비밀번호 4자리를 입력해 주세요.',
+        title: '저금 이체가 완료되었어요',
+        description: `${state.productName ?? '저금'} 통장으로\n${amount}을 이체했어요.`,
+        authDescription: '저금 이체를 위해 비밀번호 4자리를 입력해 주세요.',
       };
     }
 
@@ -76,7 +77,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
     return {
       title: '이체가 완료되었어요',
-      description: `${state?.receiverAccountTitle ?? '받는 계좌'}로\n${amount}을 보냈어요.`,
+      description: `${state?.receiverAccountTitle ?? '받는 계좌'}로\n${amount}을 이체했어요.`,
       authDescription: '이체를 위해 비밀번호 4자리를 입력해 주세요.',
     };
   }, [state]);
@@ -113,20 +114,23 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
 
       await checkUserPin(authCode);
 
-      if (state.source === 'granary-loan' && state.productId) {
-        await submitLoanRepaymentTransfer(state.productId, {
+      if (state.source === 'granary-loan' && (state.userLoanId || state.productId)) {
+        await submitLoanRepaymentTransfer(state.userLoanId ?? state.productId ?? '', {
           withdrawalAccountNumber: state.senderAccountNumber ?? '',
           depositAccountNumber: state.receiverAccountNumber ?? '',
           amount: parseAmount(state.transferAmount),
-          withdrawalMemo: '대출상환',
-          depositMemo: '대출상환',
         });
       } else {
+        const withdrawalMemo =
+          state.source === 'granary-saving'
+            ? state.productName ?? state.receiverAccountTitle ?? state.receiverName ?? ''
+            : state.receiverName ?? '';
+
         await submitTransfer({
           withdrawalAccountNumber: state.senderAccountNumber ?? '',
           depositAccountNumber: state.receiverAccountNumber ?? '',
           amount: parseAmount(state.transferAmount),
-          withdrawalMemo: state.receiverName ?? '',
+          withdrawalMemo,
           depositMemo: state.senderName ?? '',
         });
       }
@@ -134,7 +138,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
       setIsCompleted(true);
     } catch {
       setAuthCode('');
-      setErrorMessage('비밀번호 또는 이체 요청을 확인하지 못했어요. 다시 시도해 주세요.');
+      setErrorMessage('비밀번호가 맞지 않아요. 다시 입력해 주세요.');
     } finally {
       setIsSubmitting(false);
     }
@@ -173,7 +177,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
           <button
             type="button"
             onClick={onBack}
-            aria-label="이전으로 이동"
+            aria-label="뒤로 가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
             <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
@@ -236,7 +240,7 @@ const ChildTransferAuthPage = ({ onBack, onConfirm }: ChildTransferAuthPageProps
                         : 'bg-[rgba(255,250,240,0.96)] text-[var(--yd-text)] shadow-[inset_0_-4px_0_rgba(193,150,54,0.08)] hover:-translate-y-0.5 hover:bg-white'
                     }`}
                   >
-                    {isDelete ? '삭제' : key}
+                    {isDelete ? '지움' : key}
                   </button>
                 );
               })}
