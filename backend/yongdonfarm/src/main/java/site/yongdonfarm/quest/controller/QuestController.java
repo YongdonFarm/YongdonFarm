@@ -6,10 +6,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
 import site.yongdonfarm.quest.dto.request.ParentQuestTemplateCreateRequest;
+import site.yongdonfarm.quest.dto.request.ParentQuestUpdateRequest;
+import site.yongdonfarm.quest.dto.response.ParentQuestDetailResponse;
 import site.yongdonfarm.quest.dto.response.ParentQuestTemplateCreateResponse;
 import site.yongdonfarm.quest.dto.response.QuestTemplateResponse;
-import site.yongdonfarm.quest.service.ParentQuestTemplateCommandService;
-import site.yongdonfarm.quest.service.QuestQueryService;
+import site.yongdonfarm.quest.service.*;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 
 @RestController
@@ -18,6 +19,9 @@ public class QuestController {
 
     private final QuestQueryService questQueryService;
     private final ParentQuestTemplateCommandService parentQuestTemplateCommandService;
+    private final ParentQuestDetailQueryService parentQuestDetailQueryService;
+    private final ParentQuestUpdateService parentQuestUpdateService;
+    private final ParentQuestDeleteService parentQuestDeleteService;
 
     @GetMapping("/parents/quest-templates")
     public ResponseBody<QuestTemplateResponse> getQuestTemplates(
@@ -27,6 +31,27 @@ public class QuestController {
                 questQueryService.getQuestTemplates(category);
 
         return ResponseBody.success(response);
+    }
+
+    @GetMapping("/parents/quest/{parentQuestId}")
+    public ResponseBody<ParentQuestDetailResponse> getParentQuestDetail(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long parentQuestId
+    ) {
+        ParentQuestDetailResponse response =
+                parentQuestDetailQueryService.getParentQuestDetail(user.userId(), parentQuestId);
+
+        return ResponseBody.success(response);
+    }
+
+    @PutMapping("/parents/quest/{parentQuestId}")
+    public ResponseBody<Void> updateParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long parentQuestId,
+            @Valid @RequestBody ParentQuestUpdateRequest request
+    ) {
+        parentQuestUpdateService.update(user.userId(), parentQuestId, request);
+        return ResponseBody.success(null);
     }
 
     @PostMapping("/parents/children/{childId}/quest-templates/{questId}")
@@ -45,5 +70,14 @@ public class QuestController {
                 );
 
         return ResponseBody.success(response);
+    }
+
+    @DeleteMapping("/parents/quest/{parentQuestId}")
+    public ResponseBody<Void> deleteParentQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long parentQuestId
+    ) {
+        parentQuestDeleteService.delete(user.userId(), parentQuestId);
+        return ResponseBody.success(null);
     }
 }
