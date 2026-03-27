@@ -41,7 +41,7 @@ public class ParentChildQuestMainQueryService {
                 toChildQuestResponses(childQuestRepository.findByChildIdAndStatus(childId, QuestStatus.ACTIVE));
 
         List<ChildQuestItemResponse> childUnActiveQuest =
-                toChildQuestResponses(childQuestRepository.findByChildIdAndStatus(childId, QuestStatus.UNACTIVE));
+                toChildQuestResponses(childQuestRepository.findByChildIdAndStatus(childId, QuestStatus.WAIT));
 
         List<ParentQuestTemplateResponse> parentMakeQuestTemplate =
                 getParentTemplates(childId, category);
