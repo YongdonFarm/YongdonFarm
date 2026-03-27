@@ -18,6 +18,11 @@ import ChildTransferPage from '@/pages/ChildTransferPage';
 import DepositHistoryPage from '@/pages/DepositHistoryPage';
 import LandingPage from '@/pages/LandingPage';
 import ParentHomePage from '@/pages/ParentHomePage';
+import ParentCreditPage from '@/pages/ParentCreditPage';
+import ParentLoanPage from '@/pages/ParentLoanPage';
+import ParentLoanHistoryPage from '@/pages/ParentLoanHistoryPage';
+import ParentQuestPage from '@/pages/ParentQuestPage';
+import ParentStorePage from '@/pages/ParentStorePage';
 import RoleSelectPage from '@/pages/RoleSelectPage';
 import {
   getKakaoAuthorizationUrl,
@@ -33,7 +38,7 @@ const getDefaultPathByRole = (role: AppRole) => {
   if (role === null) return '/';
   if (role === 'ROLE_GUEST') return '/setup/pin';
   if (role === 'ROLE_CHILD') return '/child/home';
-  return '/parent/home';
+  return '/parent/select-child';
 };
 
 const getRoleFromPathname = (pathname: string): AppRole => {
@@ -61,6 +66,7 @@ function App() {
   const location = useLocation();
   const [authRole, setAuthRole] = useState<AppRole>(() => getRoleFromPathname(window.location.pathname));
   const [selectedChildName, setSelectedChildName] = useState<string>(DEFAULT_CHILD_NAME);
+  const [selectedParentChildId, setSelectedParentChildId] = useState<number | null>(null);
   const pathnameRole = getRoleFromPathname(location.pathname);
   const effectiveRole = pathnameRole ?? authRole;
 
@@ -160,7 +166,8 @@ function App() {
         element={
           effectiveRole === 'ROLE_GUEST' || effectiveRole === 'ROLE_PARENT' ? (
             <ChildSelectPage
-              onSelectComplete={(childName) => {
+              onSelectComplete={({ childId, childName }) => {
+                setSelectedParentChildId(childId);
                 setSelectedChildName(childName);
                 setAuthRole('ROLE_PARENT');
                 navigate('/parent/home');
@@ -279,12 +286,22 @@ function App() {
               onHomeClick={() => navigate('/child/home')}
               onProductPageClick={() => navigate('/child/bank-products')}
               onQuestClick={() => navigate('/child/quest')}
-              onProductClick={(productId) => navigate(`/child/store/${productId}`)}
+              onProductClick={(payload) =>
+                navigate(`/child/store/${payload.productId}`, {
+                  state: {
+                    category: payload.category,
+                    rawProductId: payload.rawProductId,
+                    productName: payload.productName,
+                    accountNumber: payload.accountNumber,
+                  },
+                })
+              }
               onLoanRepaymentClick={(payload) =>
                 navigate('/child/repayment', {
                   state: {
                     source: 'granary-loan',
                     productId: payload.productId,
+                    userLoanId: payload.userLoanId,
                     productName: payload.productName,
                   },
                 })
@@ -303,7 +320,16 @@ function App() {
             <ChildGranaryProductHistoryPage
               onBack={() => navigate('/child/store')}
               onTerminateConfirm={() => navigate('/child/store')}
-              onTermsClick={(productId) => navigate(`/child/store/${productId}/terms`)}
+              onTermsClick={(productId) =>
+                navigate(`/child/store/${productId}/terms`, {
+                  state: (location.state ?? {}) as {
+                    category?: string;
+                    rawProductId?: string;
+                    productName?: string;
+                    accountNumber?: string;
+                  },
+                })
+              }
               onSavingTransferClick={(payload) =>
                 navigate('/child/transfer', {
                   state: {
@@ -319,6 +345,7 @@ function App() {
                   state: {
                     source: 'granary-loan',
                     productId: payload.productId,
+                    userLoanId: payload.userLoanId,
                     productName: payload.productName,
                   },
                 })
@@ -334,7 +361,7 @@ function App() {
         path="/child/store/:productId/terms"
         element={
           effectiveRole === 'ROLE_CHILD' ? (
-            <ChildGranaryTermsPage childName={selectedChildName} onBack={() => navigate(-1)} />
+            <ChildGranaryTermsPage onBack={() => navigate(-1)} />
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -466,12 +493,128 @@ function App() {
         path="/parent/home"
         element={
           effectiveRole === 'ROLE_PARENT' ? (
-            <ParentHomePage
-              childName={selectedChildName}
-              onExit={() => navigate('/parent/select-child')}
-              onAllowanceSettingClick={() => navigate('/parent/allowance-setting')}
-              onDepositHistoryClick={() => navigate('/parent/deposit-history')}
-            />
+            selectedParentChildId ? (
+              <ParentHomePage
+                childId={selectedParentChildId}
+                onExit={() => navigate('/parent/select-child')}
+                onAllowanceSettingClick={() => navigate('/parent/allowance-setting')}
+                onDepositHistoryClick={() => navigate('/parent/deposit-history')}
+                onLoanPageClick={() => navigate('/parent/loans')}
+                onCreditClick={() => navigate('/parent/credit')}
+                onQuestClick={() => navigate('/parent/quest')}
+                onStoreClick={() => navigate('/parent/store')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/credit"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentCreditPage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/home')}
+                onHomeClick={() => navigate('/parent/home')}
+                onLoanClick={() => navigate('/parent/loans')}
+                onQuestClick={() => navigate('/parent/quest')}
+                onStoreClick={() => navigate('/parent/store')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/loans"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentLoanPage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/home')}
+                onHomeClick={() => navigate('/parent/home')}
+                onQuestClick={() => navigate('/parent/quest')}
+                onStoreClick={() => navigate('/parent/store')}
+                onLoanClick={(userLoanId, loan) =>
+                  navigate(`/parent/loans/${userLoanId}`, {
+                    state: { loan },
+                  })
+                }
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/quest"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentQuestPage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/home')}
+                onHomeClick={() => navigate('/parent/home')}
+                onLoanClick={() => navigate('/parent/loans')}
+                onStoreClick={() => navigate('/parent/store')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/store"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentStorePage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/home')}
+                onHomeClick={() => navigate('/parent/home')}
+                onLoanClick={() => navigate('/parent/loans')}
+                onQuestClick={() => navigate('/parent/quest')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/loans/:userLoanId"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentLoanHistoryPage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/loans')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -482,10 +625,15 @@ function App() {
         path="/parent/allowance-setting"
         element={
           effectiveRole === 'ROLE_PARENT' ? (
-            <AllowanceSettingPage
-              onBack={() => navigate('/parent/home')}
-              onComplete={() => navigate('/parent/home')}
-            />
+            selectedParentChildId ? (
+              <AllowanceSettingPage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/home')}
+                onComplete={() => navigate('/parent/home')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -496,7 +644,15 @@ function App() {
         path="/parent/deposit-history"
         element={
           effectiveRole === 'ROLE_PARENT' ? (
-            <DepositHistoryPage onBack={() => navigate('/parent/home')} />
+            selectedParentChildId ? (
+              <DepositHistoryPage
+                childId={selectedParentChildId}
+                childName={selectedChildName}
+                onBack={() => navigate('/parent/home')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
           ) : (
             <Navigate to={defaultPath} replace />
           )

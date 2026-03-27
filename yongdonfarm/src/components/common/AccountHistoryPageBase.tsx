@@ -38,6 +38,7 @@ interface AccountHistoryPageBaseProps {
   emptyMessage?: string;
   onFiltersChange?: (filters: AccountHistoryFilters) => void;
   showFilters?: boolean;
+  showTransactionTypeFilter?: boolean;
 }
 
 const periodOptions: Array<{ value: PeriodPreset; label: string; months: number }> = [
@@ -60,7 +61,8 @@ const sortOptions = [
 
 const pad = (value: number) => value.toString().padStart(2, '0');
 
-const formatDate = (date: Date) => `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+const formatDate = (date: Date) =>
+  `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
 
 const formatDateTime = (date: Date) =>
   `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -108,6 +110,7 @@ const AccountHistoryPageBase = ({
   emptyMessage = '조회된 거래내역이 없어요.',
   onFiltersChange,
   showFilters = true,
+  showTransactionTypeFilter = true,
 }: AccountHistoryPageBaseProps) => {
   const [period, setPeriod] = useState<PeriodPreset>('1m');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
@@ -192,11 +195,16 @@ const AccountHistoryPageBase = ({
       );
   }, [endDate, onFiltersChange, records, sortOrder, startDate, transactionType]);
 
-  const summaryText = `${
-    periodOptions.find((option) => option.value === period)?.label ?? '1개월'
-  } · ${formatDate(startDate)} ~ ${formatDate(endDate)} · ${
-    typeOptions.find((option) => option.value === transactionType)?.label ?? '전체'
-  } · ${sortOptions.find((option) => option.value === sortOrder)?.label ?? '최신순'}`;
+  const summaryParts = [
+    periodOptions.find((option) => option.value === period)?.label ?? '1개월',
+    `${formatDate(startDate)} ~ ${formatDate(endDate)}`,
+    showTransactionTypeFilter
+      ? typeOptions.find((option) => option.value === transactionType)?.label ?? '전체'
+      : null,
+    sortOptions.find((option) => option.value === sortOrder)?.label ?? '최신순',
+  ].filter(Boolean);
+
+  const summaryText = summaryParts.join(' · ');
 
   return (
     <div className="min-h-screen bg-transparent pb-8">
@@ -206,7 +214,7 @@ const AccountHistoryPageBase = ({
           <button
             type="button"
             onClick={onBack}
-            aria-label="이전으로 이동"
+            aria-label="뒤로가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
             <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
@@ -259,12 +267,14 @@ const AccountHistoryPageBase = ({
               />
             </section>
 
-            <FilterOptionGroup
-              label="거래 유형"
-              options={[...typeOptions]}
-              value={transactionType}
-              onChange={setTransactionType}
-            />
+            {showTransactionTypeFilter ? (
+              <FilterOptionGroup
+                label="거래 유형"
+                options={[...typeOptions]}
+                value={transactionType}
+                onChange={setTransactionType}
+              />
+            ) : null}
 
             <FilterOptionGroup
               label="정렬 순서"
