@@ -3,10 +3,10 @@ package site.yongdonfarm.quest.dto.response;
 import java.math.BigDecimal;
 import java.util.List;
 
-public record ChildMainResponse(
+public record ChildQuestMainResponse(
         BigDecimal childReviewScore,
         List<ChildQuestItemResponse> childRequestQuest,
-        List<ParentQuestTemplateResponse> parentMakeQuestTemplete,
+        List<ParentQuestTemplateResponse> parentMakeQuestTemplate,
         List<ChildQuestItemResponse> childActiveQuest,
         List<ChildQuestItemResponse> childUnActiveQuest
 ) {
