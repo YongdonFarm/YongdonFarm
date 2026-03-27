@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import site.yongdonfarm.quest.entity.ChildQuest;
 import site.yongdonfarm.quest.entity.QuestStatus;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,5 +44,24 @@ public class ChildQuestRepositoryImpl implements ChildQuestRepositoryCustom {
                         )
                         .fetchOne()
         );
+    }
+
+    @Override
+    public BigDecimal findAverageReviewScoreByChildId(Long childId) {
+        Double averageReviewScore = queryFactory
+                .select(childQuest.review.avg())
+                .from(childQuest)
+                .where(
+                        childQuest.child.id.eq(childId),
+                        childQuest.status.eq(QuestStatus.COMPLETE),
+                        childQuest.review.isNotNull()
+                )
+                .fetchOne();
+
+        if (averageReviewScore == null) {
+            return BigDecimal.ZERO;
+        }
+
+        return BigDecimal.valueOf(averageReviewScore);
     }
 }

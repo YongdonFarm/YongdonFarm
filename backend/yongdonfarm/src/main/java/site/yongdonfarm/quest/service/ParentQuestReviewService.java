@@ -19,6 +19,8 @@ import site.yongdonfarm.quest.repository.ChildQuestRepository;
 import site.yongdonfarm.security.oauth2.AuthenticatedUser;
 import site.yongdonfarm.user.entity.User;
 
+import java.math.BigDecimal;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -44,8 +46,12 @@ public class ParentQuestReviewService {
         validateReviewableStatus(childQuest);
 
         transferReward(childQuest);
-
         childQuest.completeReview(request.review());
+
+        BigDecimal averageReviewScore =
+                childQuestRepository.findAverageReviewScoreByChildId(childQuest.getChild().getId());
+
+        childQuest.getChild().updateReviewScore(averageReviewScore);
     }
 
     private void validateParentAccess(Long parentId, ChildQuest childQuest) {
