@@ -19,7 +19,7 @@ public class ChildParentQuestController {
     private final ChildParentQuestQueryService childParentQuestQueryService;
     private final ChildQuestCommandService childQuestCommandService;
 
-    @GetMapping("/children/parentQuests")
+    @GetMapping("/children/parent-quests")
     public ResponseBody<ChildParentQuestSearchResponse> getParentQuests(
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam String status
