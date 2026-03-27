@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import ChildBankProductSignupPage from '@/pages/ChildBankProductSignupPage';
 import TopBar from '@/components/common/TopBar';
 import PrimaryButton from '@/components/common/PrimaryButton';
+import cowIcon from '@/assets/icons/cow.png';
+import documentIcon from '@/assets/icons/document.svg';
+import goldboxIcon from '@/assets/icons/goldbox.png';
+import gourdIcon from '@/assets/icons/gourd.png';
+import trackerIcon from '@/assets/icons/tracker.png';
 import {
   getDepositProductDetail,
   getSavingProductDetail,
@@ -23,13 +28,13 @@ interface DetailSection {
 
 const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 const formatRate = (value: number) => `연 ${value}%`;
-const formatPeriod = (value: number) => `${value}일`;
+const formatPeriod = (value: number) => `${value}개월`;
 const formatAmountRange = (minAmount: number, maxAmount: number) =>
   `${formatCurrency(minAmount)} ~ ${formatCurrency(maxAmount)}`;
 
 const createDetailSections = (product: BankProductDetailData): DetailSection[] => [
   {
-    title: '상품 특징',
+    title: '상품 혜택',
     description: product.depositFeat,
   },
   {
@@ -41,27 +46,46 @@ const createDetailSections = (product: BankProductDetailData): DetailSection[] =
     description: formatPeriod(product.period),
   },
   {
-    title: '최소 신용점수',
+    title: '최소 신용 점수',
     description: `${product.minCreditScore}점`,
   },
   {
-    title: '상품 설명',
+    title: '상품 안내',
     description: product.content,
   },
   {
-    title: '이자 지급 방식',
+    title: '이자 계산 방식',
     description: product.interestMethodDescription,
   },
   {
-    title: '신용점수 상승',
+    title: '신용 점수 상승폭',
     description: `${product.increase}점`,
   },
 ];
 
+const getHeroImage = (product: BankProductDetailData, category: 'deposit' | 'saving') => {
+  if (category === 'deposit') {
+    return goldboxIcon;
+  }
+
+  if (product.minCreditScore >= 700) {
+    return trackerIcon;
+  }
+
+  if (product.increase >= 30) {
+    return gourdIcon;
+  }
+
+  return cowIcon;
+};
+
 const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDetailPageProps) => {
   const { productId: routeProductId } = useParams();
   const location = useLocation();
-  const routeMeta = routeProductId ? parseBankProductRouteId(routeProductId) : null;
+  const routeMeta = useMemo(
+    () => (routeProductId ? parseBankProductRouteId(routeProductId) : null),
+    [routeProductId]
+  );
   const [product, setProduct] = useState<BankProductDetailData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
@@ -107,7 +131,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
           return;
         }
 
-        setErrorMessage('상품 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setErrorMessage('상품 상세 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -135,7 +159,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
             <button
               type="button"
               onClick={onBack}
-              aria-label="이전으로 이동"
+              aria-label="뒤로 가기"
               className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
             >
               <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
@@ -143,7 +167,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
           }
         />
         <main className="mx-auto mt-4 max-w-[520px] px-6">
-          <p className="text-sm font-semibold text-[var(--yd-text-soft)]">상품 정보를 불러오고 있어요.</p>
+          <p className="text-sm font-semibold text-[var(--yd-text-soft)]">상품 정보를 불러오는 중이에요.</p>
         </main>
       </div>
     );
@@ -158,7 +182,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
             <button
               type="button"
               onClick={onBack}
-              aria-label="이전으로 이동"
+              aria-label="뒤로 가기"
               className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
             >
               <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
@@ -175,6 +199,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
   }
 
   const detailSections = createDetailSections(product);
+  const heroImage = getHeroImage(product, routeMeta.category);
 
   return (
     <div className="min-h-screen bg-[#fffdfa] pb-10">
@@ -184,7 +209,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
           <button
             type="button"
             onClick={onBack}
-            aria-label="이전으로 이동"
+            aria-label="뒤로 가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
             <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
@@ -194,14 +219,22 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
 
       <main className="mx-auto mt-4 max-w-[520px]">
         <section className="bg-[linear-gradient(180deg,#fff0a8_0%,#fff9e4_100%)] px-6 py-6">
-          <p className="text-[1.2rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text-soft)]">
-            {product.description}
-          </p>
+          <div className="flex items-center justify-between gap-6">
+            <div className="min-w-0 flex-1">
+              <p className="text-[1.2rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text-soft)]">
+                {product.description}
+              </p>
 
-          <div className="mt-5">
-            <h2 className="text-[2rem] font-black tracking-[-0.05em] text-[var(--yd-text)]">
-              {product.name}
-            </h2>
+              <div className="mt-5">
+                <h2 className="text-[2rem] font-black tracking-[-0.05em] text-[var(--yd-text)]">
+                  {product.name}
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex h-52 w-52 shrink-0 items-center justify-center">
+              <img src={heroImage} alt="" className="h-full w-full object-contain drop-shadow-[0_22px_26px_rgba(146,112,28,0.2)]" />
+            </div>
           </div>
 
           <div className="mt-4 rounded-[24px] border border-[rgba(63,44,28,0.16)] bg-white/92 px-5 py-5 shadow-[0_12px_28px_rgba(121,93,36,0.06)]">
@@ -226,13 +259,16 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
           </div>
         </section>
 
-        <section className="divide-y divide-[rgba(63,44,28,0.08)] bg-white">
+        <section className="space-y-4 bg-white px-6 py-6">
           {detailSections.map((section) => (
-            <article key={section.title} className="px-6 py-5">
-              <h3 className="text-[1.32rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+            <article
+              key={section.title}
+              className="border-b border-[rgba(63,44,28,0.08)] pb-5 last:border-b-0 last:pb-0"
+            >
+              <h3 className="text-[1.25rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
                 {section.title}
               </h3>
-              <p className="mt-3 whitespace-pre-line text-[1.04rem] font-semibold leading-[1.7] text-[var(--yd-text)]">
+              <p className="mt-3 whitespace-pre-line text-[1rem] font-semibold leading-[1.7] text-[var(--yd-text)]">
                 {section.description}
               </p>
             </article>
@@ -247,9 +283,9 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[rgba(255,231,138,0.28)] text-[1.3rem]">
-                <span>약</span>
+                <img src={documentIcon} alt="" className="h-5 w-5 object-contain" />
               </div>
-              <span className="text-[1rem] font-black text-[var(--yd-text)]">상품 약관 보기</span>
+              <span className="text-[1rem] font-black text-[var(--yd-text)]">상품 약관 확인하기</span>
             </div>
             <span
               className={[
@@ -283,6 +319,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
       <ChildBankProductSignupPage
         open={isSignupModalOpen}
         productId={routeProductId}
+        productName={product.name}
         onClose={() => setIsSignupModalOpen(false)}
       />
     </div>

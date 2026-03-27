@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import PrimaryButton from '@/components/common/PrimaryButton';
 import TermsDetailLayout from '@/components/common/TermsDetailLayout';
@@ -16,7 +16,10 @@ interface ChildBankProductTermsPageProps {
 
 const ChildBankProductTermsPage = ({ onBack, onAgree }: ChildBankProductTermsPageProps) => {
   const { productId: routeProductId } = useParams();
-  const routeMeta = routeProductId ? parseBankProductRouteId(routeProductId) : null;
+  const routeMeta = useMemo(
+    () => (routeProductId ? parseBankProductRouteId(routeProductId) : null),
+    [routeProductId]
+  );
   const [terms, setTerms] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');

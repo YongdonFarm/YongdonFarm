@@ -11,8 +11,6 @@ import {
   type BankProductListData,
   type BankProductListItem,
 } from '@/api/bankProducts';
-import type { ProductOffer } from '@/constants/bankProducts';
-import { initialVisibleCount } from '@/constants/bankProducts';
 import { granaryCategoryLabels, type GranaryCategory } from '@/constants/granary';
 import { createChildHomeTabs } from '@/constants/navigation';
 
@@ -28,21 +26,30 @@ interface ProductSectionState {
   products: ProductOffer[];
   totalCount: number;
   visibleCount: number;
-  nextCursor: number;
+  nextCursor: number | null;
   hasNext: boolean;
   isLoading: boolean;
   hasFetched: boolean;
 }
 
+interface ProductOffer {
+  id: string;
+  name: string;
+  description: string;
+  amountText: string;
+  periodText: string;
+  rateText: string;
+}
+
 const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
-const FALLBACK_LOAN_RATE = 3;
-const USE_LOAN_RATE_FALLBACK = true;
+const initialVisibleCount = 4;
+const DEFAULT_LOAN_RATE = 0;
 
 const createEmptySectionState = (): ProductSectionState => ({
   products: [],
   totalCount: 0,
   visibleCount: initialVisibleCount,
-  nextCursor: 0,
+  nextCursor: null,
   hasNext: false,
   isLoading: false,
   hasFetched: false,
@@ -70,18 +77,23 @@ const mergeSectionState = (
   currentState: ProductSectionState,
   data: BankProductListData,
   category: 'deposit' | 'saving'
-): ProductSectionState => ({
-  products: [
+): ProductSectionState => {
+  const mergedProducts = [
     ...currentState.products,
     ...data.productList.map((product) => mapProductToOffer(category, product)),
-  ],
-  totalCount: data.totalCount,
-  visibleCount: currentState.products.length === 0 ? data.currentCount : currentState.visibleCount,
-  nextCursor: currentState.nextCursor + data.currentCount,
-  hasNext: data.hasNext,
-  isLoading: false,
-  hasFetched: true,
-});
+  ];
+  const lastProduct = data.productList[data.productList.length - 1];
+
+  return {
+    products: mergedProducts,
+    totalCount: data.totalCount,
+    visibleCount: currentState.products.length === 0 ? data.currentCount : currentState.visibleCount,
+    nextCursor: lastProduct?.productId ?? currentState.nextCursor,
+    hasNext: data.hasNext,
+    isLoading: false,
+    hasFetched: true,
+  };
+};
 
 const ChildBankProductsPage = ({
   onHomeClick,
@@ -93,8 +105,8 @@ const ChildBankProductsPage = ({
   const [selectedCategory, setSelectedCategory] = useState<GranaryCategory>('deposit');
   const [depositSection, setDepositSection] = useState<ProductSectionState>(createEmptySectionState);
   const [savingSection, setSavingSection] = useState<ProductSectionState>(createEmptySectionState);
-  const [loanRate, setLoanRate] = useState(FALLBACK_LOAN_RATE);
-  const [hasFetchedLoanRate, setHasFetchedLoanRate] = useState(USE_LOAN_RATE_FALLBACK);
+  const [loanRate, setLoanRate] = useState(DEFAULT_LOAN_RATE);
+  const [hasFetchedLoanRate, setHasFetchedLoanRate] = useState(false);
   const [isLoanRateLoading, setIsLoanRateLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const sectionRefs = useRef<Record<GranaryCategory, HTMLElement | null>>({
@@ -114,19 +126,18 @@ const ChildBankProductsPage = ({
 
   const visibleDepositOffers = depositSection.products.slice(0, depositSection.visibleCount);
   const visibleSavingOffers = savingSection.products.slice(0, savingSection.visibleCount);
-  const isDepositExpanded =
-    depositSection.totalCount > 0 && depositSection.visibleCount >= depositSection.totalCount;
-  const isSavingExpanded =
-    savingSection.totalCount > 0 && savingSection.visibleCount >= savingSection.totalCount;
+  const isDepositExpanded = !depositSection.hasNext;
+  const isSavingExpanded = !savingSection.hasNext;
 
-  const fetchDepositSection = async (cursor = 0) => {
+  const fetchDepositSection = async (cursor?: number) => {
     setDepositSection((currentState) => ({ ...currentState, isLoading: true }));
 
     try {
-      const response = await getDepositProducts(cursor);
+      const response =
+        typeof cursor === 'number' ? await getDepositProducts(cursor) : await getDepositProducts();
 
       setDepositSection((currentState) =>
-        mergeSectionState(cursor === 0 ? createEmptySectionState() : currentState, response.data, 'deposit')
+        mergeSectionState(typeof cursor === 'number' ? currentState : createEmptySectionState(), response.data, 'deposit')
       );
     } catch {
       setDepositSection((currentState) => ({ ...currentState, isLoading: false }));
@@ -134,14 +145,15 @@ const ChildBankProductsPage = ({
     }
   };
 
-  const fetchSavingSection = async (cursor = 0) => {
+  const fetchSavingSection = async (cursor?: number) => {
     setSavingSection((currentState) => ({ ...currentState, isLoading: true }));
 
     try {
-      const response = await getSavingProducts(cursor);
+      const response =
+        typeof cursor === 'number' ? await getSavingProducts(cursor) : await getSavingProducts();
 
       setSavingSection((currentState) =>
-        mergeSectionState(cursor === 0 ? createEmptySectionState() : currentState, response.data, 'saving')
+        mergeSectionState(typeof cursor === 'number' ? currentState : createEmptySectionState(), response.data, 'saving')
       );
     } catch {
       setSavingSection((currentState) => ({ ...currentState, isLoading: false }));
@@ -150,17 +162,11 @@ const ChildBankProductsPage = ({
   };
 
   const fetchLoanRateSection = async () => {
-    if (USE_LOAN_RATE_FALLBACK) {
-      setLoanRate(FALLBACK_LOAN_RATE);
-      setHasFetchedLoanRate(true);
-      return;
-    }
-
     setIsLoanRateLoading(true);
 
     try {
       const response = await getLoanRate();
-      setLoanRate(response.data.loanRate);
+      setLoanRate(response.data.rate);
       setHasFetchedLoanRate(true);
     } catch {
       setErrorMessage('대출 금리 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -172,14 +178,14 @@ const ChildBankProductsPage = ({
   const ensureCategoryData = (category: GranaryCategory) => {
     if (category === 'deposit') {
       if (!depositSection.hasFetched && !depositSection.isLoading) {
-        void fetchDepositSection(0);
+        void fetchDepositSection();
       }
       return;
     }
 
     if (category === 'saving') {
       if (!savingSection.hasFetched && !savingSection.isLoading) {
-        void fetchSavingSection(0);
+        void fetchSavingSection();
       }
       return;
     }
@@ -259,7 +265,7 @@ const ChildBankProductsPage = ({
     setSection((currentState) => ({ ...currentState, isLoading: true }));
 
     try {
-      const response = await fetchProducts(section.nextCursor);
+      const response = await fetchProducts(section.nextCursor ?? undefined);
 
       setSection((currentState) => ({
         ...mergeSectionState(currentState, response.data, category),

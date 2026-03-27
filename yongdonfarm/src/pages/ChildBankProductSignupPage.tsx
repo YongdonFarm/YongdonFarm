@@ -7,11 +7,11 @@ import {
   parseBankProductRouteId,
 } from '@/api/bankProducts';
 import { uploadPngFile } from '@/api/imageUpload';
-import { getBankProductById } from '@/constants/bankProductDetails';
 
 interface ChildBankProductSignupPageProps {
   open: boolean;
   productId: string;
+  productName: string;
   onClose: () => void;
   onConfirm?: () => void;
 }
@@ -81,14 +81,14 @@ const dataUrlToPngBlob = async (dataUrl: string) => {
 const ChildBankProductSignupPage = ({
   open,
   productId,
+  productName,
   onClose,
   onConfirm,
 }: ChildBankProductSignupPageProps) => {
-  const product = getBankProductById(productId);
   const routeMeta = parseBankProductRouteId(productId);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
-  const [amount, setAmount] = useState(product?.initialAmountPlaceholder ?? '10000');
+  const [amount, setAmount] = useState('10000');
   const [hasSignature, setHasSignature] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,12 +96,12 @@ const ChildBankProductSignupPage = ({
 
   useEffect(() => {
     if (!open) return;
-    setAmount(product?.initialAmountPlaceholder ?? '10000');
+    setAmount('10000');
     setHasSignature(false);
     setIsConfirmModalOpen(false);
     setIsSubmitting(false);
     setErrorMessage('');
-  }, [open, product?.initialAmountPlaceholder]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -130,7 +130,7 @@ const ChildBankProductSignupPage = ({
     context.clearRect(0, 0, width, height);
   }, [open]);
 
-  if (!open || !product || !routeMeta) return null;
+  if (!open || !routeMeta) return null;
 
   const getPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -240,12 +240,12 @@ const ChildBankProductSignupPage = ({
           <div className="flex-1 overflow-y-auto px-4 pb-5">
             <section>
               <h1 className="text-[1.6rem] font-black leading-[1.3] tracking-[-0.05em] text-[var(--yd-text)]">
-                {product.initialAmountLabel}
+                {productName} 가입 금액을
                 <br />
-                얼마를 넣을까요?
+                입력해 주세요
               </h1>
               <p className="mt-1 text-[1rem] font-bold text-[rgba(63,44,28,0.45)]">
-                {product.availableBalanceText}
+                현재 사용 가능한 금액 안에서 입력해 주세요.
               </p>
 
               <label className="mt-8 block">
@@ -317,7 +317,7 @@ const ChildBankProductSignupPage = ({
 
       <ConfirmModal
         open={isConfirmModalOpen}
-        message={product.confirmationMessage}
+        message={`정말 ${productName}에 가입할까요?`}
         isSubmitting={isSubmitting}
         errorMessage={errorMessage}
         onCancel={() => {
