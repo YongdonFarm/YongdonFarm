@@ -23,6 +23,7 @@ public class QuestController {
     private final ParentQuestUpdateService parentQuestUpdateService;
     private final ParentQuestDeleteService parentQuestDeleteService;
     private final ParentQuestIssueService parentQuestIssueService;
+    private final ParentQuestIssueCancelService parentQuestIssueCancelService;
 
     @GetMapping("/parents/quest-templates")
     public ResponseBody<QuestTemplateResponse> getQuestTemplates(
@@ -88,6 +89,15 @@ public class QuestController {
             @PathVariable Long parentQuestId
     ) {
         parentQuestDeleteService.delete(user.userId(), parentQuestId);
+        return ResponseBody.success(null);
+    }
+
+    @DeleteMapping("/parents/issue/{childQuestId}")
+    public ResponseBody<Void> cancelIssuedQuest(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childQuestId
+    ) {
+        parentQuestIssueCancelService.cancel(user.userId(), childQuestId);
         return ResponseBody.success(null);
     }
 }

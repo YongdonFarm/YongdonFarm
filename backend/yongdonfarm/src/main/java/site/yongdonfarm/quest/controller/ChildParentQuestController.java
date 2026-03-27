@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import site.yongdonfarm.common.response.ResponseBody;
+import site.yongdonfarm.quest.dto.request.ChildQuestReviewRequest;
 import site.yongdonfarm.quest.dto.request.ChildQuestStatusUpdateRequest;
 import site.yongdonfarm.quest.dto.response.ChildParentQuestSearchResponse;
 import site.yongdonfarm.quest.dto.response.ChildQuestStatusUpdateResponse;
@@ -40,5 +41,15 @@ public class ChildParentQuestController {
                 childQuestCommandService.updateStatus(user.userId(), childQuestId, request);
 
         return ResponseBody.success(response);
+    }
+
+    @PostMapping("/children/quest/{childQuestId}/review")
+    public ResponseBody<Void> requestQuestReview(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long childQuestId,
+            @Valid @RequestBody ChildQuestReviewRequest request
+    ) {
+        childQuestCommandService.requestReview(user.userId(), childQuestId, request);
+        return ResponseBody.success(null);
     }
 }
