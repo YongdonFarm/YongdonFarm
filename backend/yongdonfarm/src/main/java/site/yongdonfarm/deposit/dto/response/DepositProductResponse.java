@@ -7,6 +7,8 @@ public record DepositProductResponse(
         Long minAmount,
         Long maxAmount,
         Integer period,
-        Integer rate
+        Integer rate,
+        Integer minCreditScore,
+        Boolean available
 ) {
 }
