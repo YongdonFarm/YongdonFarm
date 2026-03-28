@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
+import backIcon from '@/assets/icons/back.svg';
 import ChildBankProductSignupPage from '@/pages/ChildBankProductSignupPage';
 import TopBar from '@/components/common/TopBar';
 import PrimaryButton from '@/components/common/PrimaryButton';
@@ -154,6 +155,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
     return (
       <div className="min-h-screen bg-[#fffdfa] pb-10">
         <TopBar
+          centerTitle
           title={routeMeta.category === 'deposit' ? '예금' : '적금'}
           leftSlot={
             <button
@@ -162,7 +164,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
               aria-label="뒤로 가기"
               className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
             >
-              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+              <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
             </button>
           }
         />
@@ -177,6 +179,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
     return (
       <div className="min-h-screen bg-[#fffdfa] pb-10">
         <TopBar
+          centerTitle
           title={routeMeta.category === 'deposit' ? '예금' : '적금'}
           leftSlot={
             <button
@@ -185,7 +188,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
               aria-label="뒤로 가기"
               className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
             >
-              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+              <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
             </button>
           }
         />
@@ -204,6 +207,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
   return (
     <div className="min-h-screen bg-[#fffdfa] pb-10">
       <TopBar
+        centerTitle
         title={routeMeta.category === 'deposit' ? '예금' : '적금'}
         leftSlot={
           <button
@@ -212,7 +216,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
             aria-label="뒤로 가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />

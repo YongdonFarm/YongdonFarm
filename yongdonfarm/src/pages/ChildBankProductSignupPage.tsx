@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import scarecrowNormalIcon from '@/assets/icons/scarecrow-normal.png';
-import PrimaryButton from '@/components/common/PrimaryButton';
 import {
   createDepositAccount,
   createSavingAccount,
   parseBankProductRouteId,
 } from '@/api/bankProducts';
 import { uploadPngFile } from '@/api/imageUpload';
+import PrimaryButton from '@/components/common/PrimaryButton';
 
 interface ChildBankProductSignupPageProps {
   open: boolean;
@@ -36,31 +37,31 @@ const ConfirmModal = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(31,26,20,0.26)] px-4 pb-6">
-      <div className="w-full max-w-[360px] rounded-[24px] bg-white px-5 py-5 shadow-[0_20px_48px_rgba(0,0,0,0.22)]">
-        <div className="flex items-center gap-3">
-          <img src={scarecrowNormalIcon} alt="" className="h-16 w-16 object-contain" />
-          <p className="whitespace-pre-line text-[1rem] font-black leading-[1.55] tracking-[-0.03em] text-[var(--yd-text)]">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(31,26,20,0.26)] px-6 py-6">
+      <div className="w-full max-w-[292px] rounded-[20px] bg-white px-4 py-4 shadow-[0_16px_38px_rgba(0,0,0,0.18)]">
+        <div className="flex items-center gap-2.5">
+          <img src={scarecrowNormalIcon} alt="" className="h-12 w-12 object-contain" />
+          <p className="whitespace-pre-line text-[0.9rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text)]">
             {message}
           </p>
         </div>
 
         {errorMessage ? (
-          <p className="mt-4 text-sm font-semibold text-[#d55442]">{errorMessage}</p>
+          <p className="mt-3 text-[0.78rem] font-semibold text-[#d55442]">{errorMessage}</p>
         ) : null}
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-[12px] bg-[#e9e9e9] px-4 py-3 text-[1rem] font-black text-[var(--yd-text)]"
+            className="rounded-[14px] bg-[#e9e9e9] px-4 py-3 text-[0.9rem] font-black text-[var(--yd-text)]"
           >
             취소하기
           </button>
           <PrimaryButton
             type="button"
-            className="rounded-[12px] py-3 text-[1rem] shadow-none"
+            className="rounded-[14px] py-3 text-[0.9rem] shadow-none"
             disabled={isSubmitting}
             onClick={onConfirm}
           >
@@ -215,103 +216,99 @@ const ChildBankProductSignupPage = ({
       onClose();
       onConfirm?.();
     } catch {
-      setErrorMessage('가입을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErrorMessage('가입 처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return (
+  const modalContent = (
     <>
-      <div className="fixed inset-0 z-[60] bg-[rgba(31,26,20,0.38)] px-4 py-6">
-        <div className="mx-auto flex h-full max-w-[360px] flex-col rounded-[28px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.22)]">
-          <div className="flex items-center justify-between px-4 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="닫기"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
-            >
-              <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
-            </button>
-            <div className="w-10" />
-          </div>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(31,26,20,0.38)] px-4 py-6">
+        <button
+          type="button"
+          aria-label="닫기"
+          className="absolute inset-0"
+          onClick={onClose}
+        />
 
-          <div className="flex-1 overflow-y-auto px-4 pb-5">
-            <section>
-              <h1 className="text-[1.6rem] font-black leading-[1.3] tracking-[-0.05em] text-[var(--yd-text)]">
-                {productName} 가입 금액을
-                <br />
-                입력해 주세요
-              </h1>
-              <p className="mt-1 text-[1rem] font-bold text-[rgba(63,44,28,0.45)]">
-                현재 사용 가능한 금액 안에서 입력해 주세요.
-              </p>
+        <div className="relative z-10 w-full max-w-[360px] rounded-[28px] bg-white px-4 pb-5 pt-5 shadow-[0_24px_60px_rgba(0,0,0,0.22)]">
+          <section>
+            <h1 className="text-[1.5rem] font-black leading-[1.3] tracking-[-0.05em] text-[var(--yd-text)]">
+              {productName} 가입 금액을
+              <br />
+              입력해 주세요
+            </h1>
+            <p className="mt-1 text-[0.95rem] font-bold text-[rgba(63,44,28,0.45)]">
+              원하는 가입 금액을 적고 아래에 서명해 주세요
+            </p>
 
-              <label className="mt-8 block">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={amount ? Number(amount).toLocaleString('ko-KR') : ''}
-                  onChange={(event) => {
-                    setAmount(event.target.value.replace(/\D/g, ''));
-                    setErrorMessage('');
-                  }}
-                  className="w-full border-b-2 border-[rgba(63,44,28,0.68)] bg-transparent pb-3 text-[1.5rem] font-black text-[var(--yd-text)] outline-none"
-                />
-              </label>
-            </section>
+            <label className="mt-7 block">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={amount ? Number(amount).toLocaleString('ko-KR') : ''}
+                onChange={(event) => {
+                  setAmount(event.target.value.replace(/\D/g, ''));
+                  setErrorMessage('');
+                }}
+                className="w-full border-b-2 border-[rgba(63,44,28,0.68)] bg-transparent pb-3 text-[1.4rem] font-black text-[var(--yd-text)] outline-none"
+              />
+              <span className="mt-2 block text-[0.88rem] font-bold text-[var(--yd-text-soft)]">
+                가입 금액(원)
+              </span>
+            </label>
+          </section>
 
-            <section className="mt-10">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[1.35rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-                  서명 입력
-                </h2>
-                {hasSignature ? (
-                  <button
-                    type="button"
-                    onClick={handleClearSignature}
-                    className="text-[0.95rem] font-black text-[var(--yd-text-soft)]"
-                  >
-                    다시 그리기
-                  </button>
-                ) : null}
-              </div>
+          <section className="mt-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[1.25rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+                서명 입력
+              </h2>
+              {hasSignature ? (
+                <button
+                  type="button"
+                  onClick={handleClearSignature}
+                  className="text-[0.88rem] font-black text-[var(--yd-text-soft)]"
+                >
+                  다시 그리기
+                </button>
+              ) : null}
+            </div>
 
-              <div className="relative mt-3 overflow-hidden rounded-[2px] border border-[rgba(63,44,28,0.48)] bg-white">
-                {!hasSignature ? (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <div className="relative h-20 w-20 opacity-70">
-                      <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[var(--yd-text)]" />
-                      <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[var(--yd-text)]" />
-                    </div>
+            <div className="relative mt-3 overflow-hidden rounded-[2px] border border-[rgba(63,44,28,0.48)] bg-white">
+              {!hasSignature ? (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="relative h-20 w-20 opacity-70">
+                    <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[var(--yd-text)]" />
+                    <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[var(--yd-text)]" />
                   </div>
-                ) : null}
+                </div>
+              ) : null}
 
-                <canvas
-                  ref={canvasRef}
-                  className="relative z-10 block w-full touch-none"
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerLeave={handlePointerUp}
-                />
-              </div>
-            </section>
+              <canvas
+                ref={canvasRef}
+                className="relative z-10 block w-full touch-none"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerLeave={handlePointerUp}
+              />
+            </div>
+          </section>
 
-            {errorMessage ? (
-              <p className="mt-4 text-sm font-semibold text-[#d55442]">{errorMessage}</p>
-            ) : null}
+          {errorMessage ? (
+            <p className="mt-4 text-sm font-semibold text-[#d55442]">{errorMessage}</p>
+          ) : null}
 
-            <PrimaryButton
-              type="button"
-              className="mt-8 rounded-[12px] py-4 text-[1.15rem] shadow-none"
-              disabled={Number(amount) <= 0 || !hasSignature}
-              onClick={() => setIsConfirmModalOpen(true)}
-            >
-              가입하기
-            </PrimaryButton>
-          </div>
+          <PrimaryButton
+            type="button"
+            className="mt-7 rounded-[12px] py-3.5 text-[1.05rem] shadow-none"
+            disabled={Number(amount) <= 0 || !hasSignature}
+            onClick={() => setIsConfirmModalOpen(true)}
+          >
+            가입하기
+          </PrimaryButton>
         </div>
       </div>
 
@@ -331,6 +328,8 @@ const ChildBankProductSignupPage = ({
       />
     </>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default ChildBankProductSignupPage;

@@ -26,7 +26,7 @@ interface ProductSectionState {
   products: ProductOffer[];
   totalCount: number;
   visibleCount: number;
-  nextCursor: number | null;
+  nextCursor: string | null;
   hasNext: boolean;
   isLoading: boolean;
   hasFetched: boolean;
@@ -39,6 +39,7 @@ interface ProductOffer {
   amountText: string;
   periodText: string;
   rateText: string;
+  available: boolean;
 }
 
 const categories: GranaryCategory[] = ['deposit', 'saving', 'loan'];
@@ -71,6 +72,7 @@ const mapProductToOffer = (
   amountText: formatAmountRange(product.minAmount, product.maxAmount),
   periodText: formatPeriod(product.period),
   rateText: formatRate(product.rate),
+  available: product.available,
 });
 
 const mergeSectionState = (
@@ -78,17 +80,20 @@ const mergeSectionState = (
   data: BankProductListData,
   category: 'deposit' | 'saving'
 ): ProductSectionState => {
-  const mergedProducts = [
-    ...currentState.products,
-    ...data.productList.map((product) => mapProductToOffer(category, product)),
-  ];
-  const lastProduct = data.productList[data.productList.length - 1];
+  const existingProductIds = new Set(
+    currentState.products.map((product) => Number(product.id.split('-').pop()))
+  );
+  const nextProducts = data.productList
+    .filter((product) => !existingProductIds.has(product.productId))
+    .map((product) => mapProductToOffer(category, product));
+  const mergedProducts = [...currentState.products, ...nextProducts];
 
   return {
     products: mergedProducts,
-    totalCount: data.totalCount,
-    visibleCount: currentState.products.length === 0 ? data.currentCount : currentState.visibleCount,
-    nextCursor: lastProduct?.productId ?? currentState.nextCursor,
+    totalCount: Number(data.totalCount),
+    visibleCount:
+      currentState.products.length === 0 ? Number(data.currentCount) : currentState.visibleCount,
+    nextCursor: data.nextCursor ?? currentState.nextCursor,
     hasNext: data.hasNext,
     isLoading: false,
     hasFetched: true,
@@ -116,7 +121,7 @@ const ChildBankProductsPage = ({
   });
 
   const tabItems = createChildHomeTabs({
-    activeKey: 'allowance',
+    activeKey: 'product',
     onTabClick: (key) => {
       if (key === 'home') onHomeClick?.();
       if (key === 'quest') onQuestClick?.();
@@ -126,18 +131,20 @@ const ChildBankProductsPage = ({
 
   const visibleDepositOffers = depositSection.products.slice(0, depositSection.visibleCount);
   const visibleSavingOffers = savingSection.products.slice(0, savingSection.visibleCount);
-  const isDepositExpanded = !depositSection.hasNext;
-  const isSavingExpanded = !savingSection.hasNext;
+  const isDepositExpanded =
+    visibleDepositOffers.length >= depositSection.totalCount && depositSection.totalCount > 0;
+  const isSavingExpanded =
+    visibleSavingOffers.length >= savingSection.totalCount && savingSection.totalCount > 0;
 
-  const fetchDepositSection = async (cursor?: number) => {
+  const fetchDepositSection = async (cursor?: string) => {
     setDepositSection((currentState) => ({ ...currentState, isLoading: true }));
 
     try {
       const response =
-        typeof cursor === 'number' ? await getDepositProducts(cursor) : await getDepositProducts();
+        typeof cursor === 'string' ? await getDepositProducts(cursor) : await getDepositProducts();
 
       setDepositSection((currentState) =>
-        mergeSectionState(typeof cursor === 'number' ? currentState : createEmptySectionState(), response.data, 'deposit')
+        mergeSectionState(typeof cursor === 'string' ? currentState : createEmptySectionState(), response.data, 'deposit')
       );
     } catch {
       setDepositSection((currentState) => ({ ...currentState, isLoading: false }));
@@ -145,15 +152,15 @@ const ChildBankProductsPage = ({
     }
   };
 
-  const fetchSavingSection = async (cursor?: number) => {
+  const fetchSavingSection = async (cursor?: string) => {
     setSavingSection((currentState) => ({ ...currentState, isLoading: true }));
 
     try {
       const response =
-        typeof cursor === 'number' ? await getSavingProducts(cursor) : await getSavingProducts();
+        typeof cursor === 'string' ? await getSavingProducts(cursor) : await getSavingProducts();
 
       setSavingSection((currentState) =>
-        mergeSectionState(typeof cursor === 'number' ? currentState : createEmptySectionState(), response.data, 'saving')
+        mergeSectionState(typeof cursor === 'string' ? currentState : createEmptySectionState(), response.data, 'saving')
       );
     } catch {
       setSavingSection((currentState) => ({ ...currentState, isLoading: false }));
@@ -278,8 +285,8 @@ const ChildBankProductsPage = ({
   };
 
   return (
-    <div className="min-h-screen bg-transparent pb-32">
-      <div className="sticky top-0 z-30 border-b border-[rgba(63,44,28,0.08)] bg-[rgba(255,250,242,0.96)] shadow-[0_10px_24px_rgba(121,93,36,0.06)] backdrop-blur">
+    <div className="min-h-screen bg-[#fffdfa] pb-32">
+      <div className="sticky top-0 z-30 border-b border-[rgba(223,191,105,0.3)] bg-[linear-gradient(180deg,#fff5c4_0%,#fff8df_100%)] shadow-[0_12px_26px_rgba(170,130,39,0.1)] backdrop-blur">
         <div className="mx-auto max-w-[500px] px-4 pb-3 pt-5">
           <header>
             <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">금융상품</h1>
@@ -300,7 +307,7 @@ const ChildBankProductsPage = ({
 
       <main className="mx-auto mt-4 max-w-[500px] space-y-6 px-4">
         {errorMessage ? (
-          <div className="rounded-[20px] border border-[rgba(214,69,69,0.18)] bg-[rgba(255,242,242,0.9)] px-4 py-3 text-sm font-semibold text-[#c24343]">
+          <div className="rounded-[22px] border border-[rgba(214,69,69,0.18)] bg-[rgba(255,242,242,0.92)] px-4 py-3 text-sm font-semibold text-[#c24343] shadow-[0_10px_20px_rgba(214,69,69,0.06)]">
             {errorMessage}
           </div>
         ) : null}

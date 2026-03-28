@@ -11,12 +11,15 @@ export interface BankProductListItem {
   maxAmount: number
   period: number
   rate: number
+  minCreditScore: number
+  available: boolean
 }
 
 export interface BankProductListData {
-  totalCount: number
-  currentCount: number
+  totalCount: number | string
+  currentCount: number | string
   hasNext: boolean
+  nextCursor?: string | null
   productList: BankProductListItem[]
 }
 
@@ -55,8 +58,10 @@ export interface BankProductRouteMeta {
   productId: number
 }
 
-const createListQuery = (cursor?: number) =>
-  typeof cursor === 'number' ? `?cursor=${cursor}&size=${PAGE_SIZE}` : `?size=${PAGE_SIZE}`
+const createListQuery = (cursor?: string) =>
+  typeof cursor === 'string' && cursor.length > 0
+    ? `?cursor=${encodeURIComponent(cursor)}&size=${PAGE_SIZE}`
+    : `?size=${PAGE_SIZE}`
 
 export const parseBankProductRouteId = (routeProductId: string): BankProductRouteMeta | null => {
   const matched = routeProductId.match(/^(deposit|saving)-offer-(\d+)$/)
@@ -71,10 +76,10 @@ export const parseBankProductRouteId = (routeProductId: string): BankProductRout
   }
 }
 
-export const getDepositProducts = async (cursor?: number): Promise<ApiResponse<BankProductListData>> =>
+export const getDepositProducts = async (cursor?: string): Promise<ApiResponse<BankProductListData>> =>
   apiFetchJson<ApiResponse<BankProductListData>>(`/deposits${createListQuery(cursor)}`)
 
-export const getSavingProducts = async (cursor?: number): Promise<ApiResponse<BankProductListData>> =>
+export const getSavingProducts = async (cursor?: string): Promise<ApiResponse<BankProductListData>> =>
   apiFetchJson<ApiResponse<BankProductListData>>(`/savings${createListQuery(cursor)}`)
 
 export const getDepositProductDetail = async (
