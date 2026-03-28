@@ -15,4 +15,6 @@ public interface SavingRepositoryCustom {
 
     Long countAvailableSavings(Long userId);
     Saving findSavingById(Long productId);
+
+    Long countAvailableSavings(Long userId);
 }
