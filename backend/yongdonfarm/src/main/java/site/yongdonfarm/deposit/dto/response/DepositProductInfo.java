@@ -7,6 +7,8 @@ public record DepositProductInfo(
         Integer minAmount,
         Integer maxAmount,
         Integer period,
-        Integer rate
+        Integer rate,
+        Integer minCreditScore,
+        Boolean available
 ) {
 }
