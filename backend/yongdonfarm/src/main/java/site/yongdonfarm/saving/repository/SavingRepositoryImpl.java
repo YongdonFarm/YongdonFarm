@@ -1,6 +1,8 @@
 package site.yongdonfarm.saving.repository;
 
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
@@ -12,13 +14,20 @@ import java.util.List;
 
 import static site.yongdonfarm.saving.entity.QChildSaving.childSaving;
 import static site.yongdonfarm.saving.entity.QSaving.saving;
+import static site.yongdonfarm.user.entity.QChild.child;
 
 @RequiredArgsConstructor
-public class SavingRepositoryImpl implements SavingRepositoryCustom{
+public class SavingRepositoryImpl implements SavingRepositoryCustom {
+
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<SavingProductInfo> findSavingProductInfos(Long userId, Long cursor, int size) {
+    public List<SavingProductInfo> findSavingProductInfos(
+            Long userId,
+            Boolean availableCursor,
+            Long productIdCursor,
+            int size
+    ) {
         return queryFactory
                 .select(Projections.constructor(
                         SavingProductInfo.class,
@@ -28,16 +37,35 @@ public class SavingRepositoryImpl implements SavingRepositoryCustom{
                         saving.minAmount,
                         saving.maxAmount,
                         saving.period,
-                        saving.rate
+                        saving.rate,
+                        saving.minCreditScore,
+                        isAvailable(userId)
                 ))
                 .from(saving)
                 .where(
-                        cursorLt(cursor),
+                        cursorCondition(userId, availableCursor, productIdCursor),
                         notExistsActiveChildSaving(userId)
                 )
-                .orderBy(saving.id.desc())
+                .orderBy(
+                        new CaseBuilder()
+                                .when(isAvailable(userId)).then(1)
+                                .otherwise(0)
+                                .desc(),
+                        saving.id.desc()
+                )
                 .limit(size + 1L)
                 .fetch();
+    }
+
+    @Override
+    public Long countAvailableSavings(Long userId) {
+        Long count = queryFactory
+                .select(saving.count())
+                .from(saving)
+                .where(notExistsActiveChildSaving(userId))
+                .fetchOne();
+
+        return count == null ? 0L : count;
     }
 
     @Override
@@ -48,11 +76,36 @@ public class SavingRepositoryImpl implements SavingRepositoryCustom{
                 .fetchOne();
     }
 
-    private com.querydsl.core.types.dsl.BooleanExpression cursorLt(Long cursor) {
-        return cursor == null ? null : saving.id.lt(cursor);
+    private BooleanExpression isAvailable(Long userId) {
+        return saving.minCreditScore.loe(
+                JPAExpressions
+                        .select(child.creditScore)
+                        .from(child)
+                        .where(child.id.eq(userId))
+        );
     }
 
-    private com.querydsl.core.types.dsl.BooleanExpression notExistsActiveChildSaving(Long userId) {
+    private BooleanExpression cursorCondition(
+            Long userId,
+            Boolean availableCursor,
+            Long productIdCursor
+    ) {
+        if (availableCursor == null || productIdCursor == null) {
+            return null;
+        }
+
+        BooleanExpression available = isAvailable(userId);
+        BooleanExpression unavailable = available.not();
+
+        if (availableCursor) {
+            return available.and(saving.id.lt(productIdCursor))
+                    .or(unavailable);
+        }
+
+        return unavailable.and(saving.id.lt(productIdCursor));
+    }
+
+    private BooleanExpression notExistsActiveChildSaving(Long userId) {
         return JPAExpressions
                 .selectOne()
                 .from(childSaving)

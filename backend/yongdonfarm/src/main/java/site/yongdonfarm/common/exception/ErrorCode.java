@@ -71,6 +71,7 @@ public enum ErrorCode {
     INVALID_PAGING_REQUEST(BAD_REQUEST, 7002, "유효하지 않은 페이지 요청입니다."),
 
     INVALID_CATEGORY(BAD_REQUEST, 7003,"잘못된 카테고리 값입니다."),
+    INSUFFICIENT_CREDIT_SCORE(BAD_REQUEST, 7004, "신용점수가 부족하여 가입할 수 없습니다."),
 
     GMS_OUTPUT_INVALID(NOT_FOUND,8000, "GMS 응답에서 코치 메시지를 추출할 수 없습니다."),
     AI_RESPONSE_EMPTY(INTERNAL_SERVER_ERROR, 8001, "AI 응답이 비어 있습니다."),
