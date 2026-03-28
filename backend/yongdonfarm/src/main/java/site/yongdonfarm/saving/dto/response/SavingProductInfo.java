@@ -7,6 +7,8 @@ public record SavingProductInfo(
         Integer minAmount,
         Integer maxAmount,
         Integer period,
-        Integer rate
+        Integer rate,
+        Integer minCreditScore,
+        Boolean available
 ) {
 }

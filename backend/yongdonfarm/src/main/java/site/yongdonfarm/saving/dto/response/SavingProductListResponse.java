@@ -6,6 +6,7 @@ public record SavingProductListResponse(
         String totalCount,
         String currentCount,
         Boolean hasNext,
+        String nextCursor,
         List<SavingProductResponse> productList
 ) {
 }

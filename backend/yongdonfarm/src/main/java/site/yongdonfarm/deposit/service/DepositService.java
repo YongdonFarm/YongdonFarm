@@ -187,9 +187,13 @@ public class DepositService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
 
+        Child child = childRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
         Deposit deposit = depositRepository.findById(request.productId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.DEPOSIT_NOT_FOUND));
 
+        validateCreditScore(child.getCreditScore(), deposit.getMinCreditScore());
         validateInitialAmount(request.initialAmount(), deposit);
 
         boolean alreadyJoined = childDepositRepository.existsByChildIdAndDepositIdAndStatus(
@@ -255,8 +259,15 @@ public class DepositService {
         );
     }
 
-    public DepositProductListResponse getDeposits(Long userId, Long cursor, int size) {
-        List<DepositProductInfo> infos = depositRepository.findDepositProductInfos(userId, cursor, size);
+    public DepositProductListResponse getDeposits(Long userId, String cursor, int size) {
+        ProductCursor parsedCursor = parseCursor(cursor);
+
+        List<DepositProductInfo> infos = depositRepository.findDepositProductInfos(
+                userId,
+                parsedCursor.available(),
+                parsedCursor.productId(),
+                size
+        );
 
         boolean hasNext = infos.size() > size;
 
@@ -272,7 +283,9 @@ public class DepositService {
                         info.minAmount().longValue(),
                         info.maxAmount().longValue(),
                         info.period(),
-                        info.rate()
+                        info.rate(),
+                        info.minCreditScore(),
+                        info.available()
                 ))
                 .toList();
 
@@ -282,6 +295,7 @@ public class DepositService {
                 String.valueOf(totalCount),
                 String.valueOf(productList.size()),
                 hasNext,
+                buildNextCursor(infos, hasNext),
                 productList
         );
     }
@@ -326,5 +340,44 @@ public class DepositService {
         if (initialAmount < deposit.getMinAmount() || initialAmount > deposit.getMaxAmount()) {
             throw new GlobalException(ErrorCode.INVALID_DEPOSIT_AMOUNT_RANGE);
         }
+    }
+
+    private void validateCreditScore(Integer creditScore, Integer minCreditScore) {
+        if (creditScore < minCreditScore) {
+            throw new GlobalException(ErrorCode.INSUFFICIENT_CREDIT_SCORE);
+        }
+    }
+
+    private ProductCursor parseCursor(String cursor) {
+        if (cursor == null || cursor.isBlank()) {
+            return new ProductCursor(null, null);
+        }
+
+        String[] parts = cursor.split(":");
+        if (parts.length != 2) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+
+        if (!"true".equals(parts[0]) && !"false".equals(parts[0])) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+
+        try {
+            return new ProductCursor(Boolean.parseBoolean(parts[0]), Long.parseLong(parts[1]));
+        } catch (NumberFormatException e) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+    }
+
+    private String buildNextCursor(List<DepositProductInfo> infos, boolean hasNext) {
+        if (!hasNext || infos.isEmpty()) {
+            return null;
+        }
+
+        DepositProductInfo last = infos.get(infos.size() - 1);
+        return last.available() + ":" + last.productId();
+    }
+
+    private record ProductCursor(Boolean available, Long productId) {
     }
 }

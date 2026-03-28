@@ -56,7 +56,7 @@ public class DepositController {
 
     @GetMapping
     public ResponseBody<DepositProductListResponse> getDeposits(
-            @RequestParam(required = false) Long cursor,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "4") int size,
             @AuthenticationPrincipal AuthenticatedUser user
     ) {

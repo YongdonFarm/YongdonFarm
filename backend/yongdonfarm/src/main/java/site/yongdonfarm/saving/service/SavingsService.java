@@ -286,9 +286,13 @@ public class SavingsService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
 
+        Child child = childRepository.findById(userId)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CHILD_NOT_FOUND));
+
         Saving saving = savingRepository.findById(request.productId())
                 .orElseThrow(() -> new GlobalException(ErrorCode.SAVING_NOT_FOUND));
 
+        validateCreditScore(child.getCreditScore(), saving.getMinCreditScore());
         validateInitialAmount(request.initialAmount(), saving);
 
         boolean alreadyJoined = childSavingRepository.existsByChildIdAndSavingIdAndStatus(
@@ -353,8 +357,15 @@ public class SavingsService {
         );
     }
 
-    public SavingProductListResponse getSavings(Long userId, Long cursor, int size) {
-        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(userId, cursor, size);
+    public SavingProductListResponse getSavings(Long userId, String cursor, int size) {
+        ProductCursor parsedCursor = parseCursor(cursor);
+
+        List<SavingProductInfo> infos = savingRepository.findSavingProductInfos(
+                userId,
+                parsedCursor.available(),
+                parsedCursor.productId(),
+                size
+        );
 
         boolean hasNext = infos.size() > size;
 
@@ -370,7 +381,9 @@ public class SavingsService {
                         info.minAmount().longValue(),
                         info.maxAmount().longValue(),
                         info.period(),
-                        info.rate()
+                        info.rate(),
+                        info.minCreditScore(),
+                        info.available()
                 ))
                 .toList();
 
@@ -380,6 +393,7 @@ public class SavingsService {
                 String.valueOf(totalCount),
                 String.valueOf(productList.size()),
                 hasNext,
+                buildNextCursor(infos, hasNext),
                 productList
         );
     }
@@ -424,5 +438,44 @@ public class SavingsService {
         if (initialAmount < saving.getMinAmount() || initialAmount > saving.getMaxAmount()) {
             throw new GlobalException(ErrorCode.INVALID_SAVING_AMOUNT_RANGE);
         }
+    }
+
+    private void validateCreditScore(Integer creditScore, Integer minCreditScore) {
+        if (creditScore < minCreditScore) {
+            throw new GlobalException(ErrorCode.INSUFFICIENT_CREDIT_SCORE);
+        }
+    }
+
+    private ProductCursor parseCursor(String cursor) {
+        if (cursor == null || cursor.isBlank()) {
+            return new ProductCursor(null, null);
+        }
+
+        String[] parts = cursor.split(":");
+        if (parts.length != 2) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+
+        if (!"true".equals(parts[0]) && !"false".equals(parts[0])) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+
+        try {
+            return new ProductCursor(Boolean.parseBoolean(parts[0]), Long.parseLong(parts[1]));
+        } catch (NumberFormatException e) {
+            throw new GlobalException(ErrorCode.INVALID_PAGING_REQUEST);
+        }
+    }
+
+    private String buildNextCursor(List<SavingProductInfo> infos, boolean hasNext) {
+        if (!hasNext || infos.isEmpty()) {
+            return null;
+        }
+
+        SavingProductInfo last = infos.get(infos.size() - 1);
+        return last.available() + ":" + last.productId();
+    }
+
+    private record ProductCursor(Boolean available, Long productId) {
     }
 }
