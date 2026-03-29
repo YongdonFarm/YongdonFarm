@@ -3,6 +3,7 @@ package site.yongdonfarm.quest.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.ai.repository.AiChatCacheRepository;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.demand_deposit.constant.MoneyTransferType;
@@ -32,6 +33,7 @@ public class ParentQuestReviewService {
     private final DemandDepositAccountOwnershipReader demandDepositAccountOwnershipReader;
     private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
     private final SsafyDemandDepositClient ssafyDemandDepositClient;
+    private final AiChatCacheRepository aiChatCacheRepository;
 
     @Transactional
     public void review(
@@ -46,6 +48,8 @@ public class ParentQuestReviewService {
         validateReviewableStatus(childQuest);
 
         transferReward(childQuest);
+        aiChatCacheRepository.deleteTodayCacheAndLock(childQuest.getChild().getId());
+
         childQuest.completeReview(request.review());
 
         BigDecimal averageReviewScore =

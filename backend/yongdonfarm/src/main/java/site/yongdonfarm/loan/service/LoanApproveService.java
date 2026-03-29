@@ -3,6 +3,7 @@ package site.yongdonfarm.loan.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.ai.repository.AiChatCacheRepository;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.credit.component.CreditScoreAppender;
@@ -44,6 +45,7 @@ public class LoanApproveService {
     private final DemandDepositAccountOwnershipReader demandDepositAccountOwnershipReader;
     private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
     private final SsafyDemandDepositClient ssafyDemandDepositClient;
+    private final AiChatCacheRepository aiChatCacheRepository;
 
     private static final int LOAN_APPROVE_CREDIT_SCORE_DELTA = -10;
 
@@ -87,6 +89,8 @@ public class LoanApproveService {
                 );
 
         ssafyDemandDepositClient.transfer(ssafyRequest);
+
+        aiChatCacheRepository.deleteTodayCacheAndLock(childUser.getId());
 
         childLoan.approve();
 

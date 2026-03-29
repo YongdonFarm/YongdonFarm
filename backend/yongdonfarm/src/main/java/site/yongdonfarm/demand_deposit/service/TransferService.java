@@ -3,6 +3,7 @@ package site.yongdonfarm.demand_deposit.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.ai.repository.AiChatCacheRepository;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.demand_deposit.dto.request.TransferRequest;
@@ -10,6 +11,8 @@ import site.yongdonfarm.demand_deposit.reader.DemandDepositAccountOwnershipReade
 import site.yongdonfarm.external.ssafy.client.SsafyDemandDepositClient;
 import site.yongdonfarm.external.ssafy.dto.request.demand_deposit.UpdateDemandDepositAccountTransferRequest;
 import site.yongdonfarm.external.ssafy.factory.SsafyDemandDepositRequestFactory;
+import site.yongdonfarm.security.oauth2.AuthenticatedUser;
+import site.yongdonfarm.user.entity.Role;
 
 @Service
 @RequiredArgsConstructor
@@ -19,14 +22,15 @@ public class TransferService {
     private final DemandDepositAccountOwnershipReader demandDepositAccountOwnershipReader;
     private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
     private final SsafyDemandDepositClient ssafyDemandDepositClient;
+    private final AiChatCacheRepository aiChatCacheRepository;
 
-    public void transfer(String userKey, TransferRequest request) {
+    public void transfer(AuthenticatedUser authenticatedUser, TransferRequest request) {
         validateSameAccount(request);
-        validateOwnedWithdrawalAccount(userKey, request.withdrawalAccountNumber());
+        validateOwnedWithdrawalAccount(authenticatedUser.userKey(), request.withdrawalAccountNumber());
 
         UpdateDemandDepositAccountTransferRequest ssafyRequest =
                 ssafyDemandDepositRequestFactory.transfer(
-                        userKey,
+                        authenticatedUser.userKey(),
                         request.depositAccountNumber(),
                         request.depositMemo(),
                         String.valueOf(request.amount()),
@@ -35,6 +39,10 @@ public class TransferService {
                 );
 
         ssafyDemandDepositClient.transfer(ssafyRequest);
+
+        if (authenticatedUser.role() == Role.ROLE_CHILD) {
+            aiChatCacheRepository.deleteTodayCacheAndLock(authenticatedUser.userId());
+        }
     }
 
     private void validateSameAccount(TransferRequest request) {

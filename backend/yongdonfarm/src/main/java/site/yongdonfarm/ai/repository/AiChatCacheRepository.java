@@ -111,6 +111,13 @@ public class AiChatCacheRepository {
         redisTemplate.delete(cacheKey.value());
     }
 
+    public void deleteTodayCacheAndLock(Long userId) {
+        AiChatCacheKey cacheKey = AiChatCacheKey.today(userId);
+        AiChatLockKey lockKey = AiChatLockKey.today(userId);
+
+        redisTemplate.delete(List.of(cacheKey.value(), lockKey.value()));
+    }
+
     private long secondsUntilTomorrowMidnight() {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime tomorrowMidnight = LocalDate.now().plusDays(1).atStartOfDay();

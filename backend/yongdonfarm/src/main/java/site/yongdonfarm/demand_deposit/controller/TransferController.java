@@ -23,7 +23,7 @@ public class TransferController {
             @AuthenticationPrincipal AuthenticatedUser auth,
             @Valid @RequestBody TransferRequest request
     ) {
-        transferService.transfer(auth.userKey(), request);
+        transferService.transfer(auth, request);
         return ResponseBody.success(null);
     }
 }

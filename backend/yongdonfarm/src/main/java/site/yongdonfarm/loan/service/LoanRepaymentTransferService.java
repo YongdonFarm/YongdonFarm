@@ -3,6 +3,7 @@ package site.yongdonfarm.loan.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import site.yongdonfarm.ai.repository.AiChatCacheRepository;
 import site.yongdonfarm.common.exception.ErrorCode;
 import site.yongdonfarm.common.exception.GlobalException;
 import site.yongdonfarm.demand_deposit.constant.MoneyTransferType;
@@ -33,6 +34,7 @@ public class LoanRepaymentTransferService {
 
     private final SsafyDemandDepositClient ssafyDemandDepositClient;
     private final SsafyDemandDepositRequestFactory ssafyDemandDepositRequestFactory;
+    private final AiChatCacheRepository aiChatCacheRepository;
 
     public void repay(AuthenticatedUser authenticatedUser, Long userLoanId, LoanRepaymentTransferRequest request) {
         ChildLoan childLoan = childLoanRepository.findDetailById(userLoanId)
@@ -57,6 +59,8 @@ public class LoanRepaymentTransferService {
                 MoneyTransferType.LOAN_REPAYMENT.getMemo(),
                 MoneyTransferType.LOAN_REPAYMENT.getMemo()
         );
+
+        aiChatCacheRepository.deleteTodayCacheAndLock(child.getId());
 
         childLoan.repay(request.amount());
 
