@@ -113,27 +113,27 @@ export type ParentLoanHistorySort = 'LATEST' | 'OLDEST';
 export type ParentLoanHistoryType = 'ALL' | 'DEPOSIT' | 'WITHDRAW';
 
 export interface ParentLoanHistorySearchPayload {
-  dateForm: string;
+  dateFrom: string;
   dateTo: string;
   type: ParentLoanHistoryType;
   sort: ParentLoanHistorySort;
 }
 
 export interface ParentLoanHistoryTransaction {
-  transactionSummary: string;
-  transactionBalance: number;
-  transactionDate: string;
-  transactionAfterBalance: number;
-  transactionType: string;
+  transactionId: number;
+  tradeAt: string;
+  amount: number;
+  balance: number;
 }
 
 export interface ParentLoanHistoryData {
-  loanName: string;
-  joinedAt: string;
-  loanRate: number;
-  principalAmount: number;
-  remainingAmount: number;
-  userLoanList: ParentLoanHistoryTransaction[];
+  loan: {
+    loanId: number;
+    name: string;
+    remainingAmount: number;
+    totalAmount: number;
+  };
+  transactions: ParentLoanHistoryTransaction[];
 }
 
 export type ParentCreditHistoryChangeType = 'INCREASE' | 'DECREASE';

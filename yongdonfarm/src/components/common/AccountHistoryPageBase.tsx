@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import backIcon from '@/assets/icons/back.svg';
 import filterDropdownIcon from '@/assets/icons/filter-dropdown.svg';
 import DateRangeDisplay from '@/components/common/DateRangeDisplay';
 import FilterDropdownPanel from '@/components/common/FilterDropdownPanel';
@@ -217,7 +218,7 @@ const AccountHistoryPageBase = ({
             aria-label="뒤로가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import CategoryChip from '@/components/bank-products/CategoryChip';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import LoanRateSettingModal from '@/components/common/LoanRateSettingModal';
@@ -24,28 +25,25 @@ interface ParentLoanPageProps {
 
 type LoanCategory = 'loan' | 'wait';
 
+interface ParentLoanLocationState {
+  initialCategory?: LoanCategory;
+}
+
 const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 const formatDate = (value: string) => {
-  if (!value) {
-    return '-';
-  }
-
+  if (!value) return '-';
   if (value.length === 8 && /^\d{8}$/.test(value)) {
     return `${value.slice(0, 4)}.${value.slice(4, 6)}.${value.slice(6, 8)}`;
   }
 
   const normalizedValue = value.includes(' ') ? value.replace(' ', 'T') : value;
   const parsedDate = new Date(normalizedValue);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return '-';
-  }
+  if (Number.isNaN(parsedDate.getTime())) return '-';
 
   const year = parsedDate.getFullYear();
   const month = `${parsedDate.getMonth() + 1}`.padStart(2, '0');
   const day = `${parsedDate.getDate()}`.padStart(2, '0');
-
   return `${year}.${month}.${day}`;
 };
 
@@ -53,12 +51,13 @@ const normalizeRateInput = (value: string) => value.replace(/[^0-9]/g, '').slice
 
 const ParentLoanPage = ({
   childId,
-  onBack,
   onHomeClick,
   onLoanClick,
   onQuestClick,
   onStoreClick,
 }: ParentLoanPageProps) => {
+  const location = useLocation();
+  const locationState = (location.state ?? {}) as ParentLoanLocationState;
   const [selectedCategory, setSelectedCategory] = useState<LoanCategory>('loan');
   const [loanRateData, setLoanRateData] = useState<ParentChildLoanRateData | null>(null);
   const [loanData, setLoanData] = useState<ParentChildLoansData | null>(null);
@@ -68,6 +67,12 @@ const ParentLoanPage = ({
   const [rateInput, setRateInput] = useState('');
   const [isRateSubmitting, setIsRateSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (locationState.initialCategory) {
+      setSelectedCategory(locationState.initialCategory);
+    }
+  }, [locationState.initialCategory]);
 
   const fetchLoanPageData = async () => {
     setIsLoading(true);
@@ -82,7 +87,7 @@ const ParentLoanPage = ({
       setLoanRateData(loanRateResponse.data);
       setLoanData(loanListResponse.data);
     } catch {
-      setErrorMessage('대출 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');
+      setErrorMessage('대출 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setIsLoading(false);
     }
@@ -93,9 +98,7 @@ const ParentLoanPage = ({
   }, [childId]);
 
   const handleApprove = async (userLoanId: number) => {
-    if (approvingLoanId !== null) {
-      return;
-    }
+    if (approvingLoanId !== null) return;
 
     setApprovingLoanId(userLoanId);
     setErrorMessage('');
@@ -105,7 +108,7 @@ const ParentLoanPage = ({
       await fetchLoanPageData();
       setSelectedCategory('wait');
     } catch {
-      setErrorMessage('대출 요청을 승인하지 못했어요. 잠시 후 다시 확인해 주세요.');
+      setErrorMessage('대출 승인에 실패했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setApprovingLoanId(null);
     }
@@ -119,10 +122,7 @@ const ParentLoanPage = ({
 
   const handleRateSubmit = async () => {
     const parsedRate = Number(rateInput);
-
-    if (!Number.isFinite(parsedRate)) {
-      return;
-    }
+    if (!Number.isFinite(parsedRate)) return;
 
     setIsRateSubmitting(true);
     setErrorMessage('');
@@ -132,7 +132,7 @@ const ParentLoanPage = ({
       setIsRateModalOpen(false);
       await fetchLoanPageData();
     } catch {
-      setErrorMessage('대출 금리를 저장하지 못했어요. 잠시 후 다시 확인해 주세요.');
+      setErrorMessage('대출 금리 수정에 실패했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setIsRateSubmitting(false);
     }
@@ -143,17 +143,9 @@ const ParentLoanPage = ({
       createParentHomeTabs({
         activeKey: 'loan',
         onTabClick: (key) => {
-          if (key === 'home') {
-            onHomeClick?.();
-          }
-
-          if (key === 'store') {
-            onStoreClick?.();
-          }
-
-          if (key === 'quest') {
-            onQuestClick?.();
-          }
+          if (key === 'home') onHomeClick?.();
+          if (key === 'store') onStoreClick?.();
+          if (key === 'quest') onQuestClick?.();
         },
       }),
     [onHomeClick, onQuestClick, onStoreClick]
@@ -165,27 +157,14 @@ const ParentLoanPage = ({
 
   return (
     <div className="min-h-screen bg-transparent pb-28">
-      <TopBar
-        title="자녀 대출 관리"
-        subtitle="대출 금리와 승인 현황을 한눈에 관리해 보세요."
-        leftSlot={
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="뒤로 가기"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[1.5rem] font-bold text-[var(--yd-text)]"
-          >
-            {'<'}
-          </button>
-        }
-      />
+      <TopBar title="자녀 대출" compact />
 
-      <main className="mx-auto mt-8 max-w-[520px] space-y-6 px-5">
-        <section className="rounded-[30px] border border-[#dfbf69] bg-[linear-gradient(180deg,#f8e28b_0%,#f1d465_100%)] px-6 py-6 shadow-[0_18px_32px_rgba(170,130,39,0.18)]">
+      <main className="mx-auto mt-3 max-w-[496px] space-y-5 px-4">
+        <section className="rounded-[26px] border border-[#dfbf69] bg-[linear-gradient(180deg,#f8e28b_0%,#f1d465_100%)] px-5 py-5 shadow-[0_18px_32px_rgba(170,130,39,0.18)]">
           <div className="flex items-start justify-between gap-4">
             <p className="text-[1.1rem] font-black text-[var(--yd-text)]">현재 대출 금리</p>
             <p className="text-[1.55rem] font-black text-[var(--yd-text)]">
-              {isLoading ? '불러오는 중' : `연 ${currentLoanRate}%`}
+              {isLoading ? '불러오는 중' : `${currentLoanRate}%`}
             </p>
           </div>
 
@@ -218,8 +197,8 @@ const ParentLoanPage = ({
             </h2>
 
             {activeLoans.length === 0 && !isLoading ? (
-              <div className="rounded-[24px] border border-[rgba(63,44,28,0.12)] bg-white px-5 py-6 text-sm font-semibold text-[var(--yd-text-soft)] shadow-[0_10px_20px_rgba(121,90,32,0.05)]">
-                진행 중인 대출이 아직 없어요.
+              <div className="rounded-[22px] border border-[rgba(63,44,28,0.12)] bg-white px-4 py-5 text-sm font-semibold text-[var(--yd-text-soft)] shadow-[0_10px_20px_rgba(121,90,32,0.05)]">
+                진행 중인 대출이 없어요.
               </div>
             ) : null}
 
@@ -235,7 +214,7 @@ const ParentLoanPage = ({
                     onLoanClick?.(loan.userLoanId, loan);
                   }
                 }}
-                className="cursor-pointer rounded-[24px] border border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none transition hover:-translate-y-0.5"
+                className="cursor-pointer rounded-[22px] border border-[rgba(63,44,28,0.18)] bg-white/90 px-4 py-4 shadow-none transition hover:-translate-y-0.5"
               >
                 <h3 className="text-[1.1rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
                   {loan.loanName}
@@ -243,13 +222,13 @@ const ParentLoanPage = ({
 
                 <div className="mt-4 flex items-end justify-between gap-4">
                   <div className="space-y-1.5 text-[0.9rem] font-black text-[var(--yd-text)]">
-                    <p>대출 시작일 {formatDate(loan.joinedAt)}</p>
+                    <p>가입일 {formatDate(loan.joinedAt)}</p>
                   </div>
 
                   <div className="text-right text-[0.9rem] font-black text-[var(--yd-text)]">
-                    <p>적용 금리 연 {loan.loanRate}%</p>
+                    <p>대출 금리 {loan.loanRate}%</p>
                     <p>
-                      남은 금액 {formatCurrency(loan.remainingAmount)} / 원금 {formatCurrency(loan.principalAmount)}
+                      남은 금액 {formatCurrency(loan.remainingAmount)} / 전체 {formatCurrency(loan.principalAmount)}
                     </p>
                   </div>
                 </div>
@@ -263,15 +242,15 @@ const ParentLoanPage = ({
             </h2>
 
             {waitingLoans.length === 0 && !isLoading ? (
-              <div className="rounded-[24px] border border-[rgba(63,44,28,0.12)] bg-white px-5 py-6 text-sm font-semibold text-[var(--yd-text-soft)] shadow-[0_10px_20px_rgba(121,90,32,0.05)]">
-                승인 대기 중인 대출이 아직 없어요.
+              <div className="rounded-[22px] border border-[rgba(63,44,28,0.12)] bg-white px-4 py-5 text-sm font-semibold text-[var(--yd-text-soft)] shadow-[0_10px_20px_rgba(121,90,32,0.05)]">
+                승인 대기 중인 대출이 없어요.
               </div>
             ) : null}
 
             {waitingLoans.map((loan) => (
               <article
                 key={loan.userLoanId}
-                className="rounded-[24px] border border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none"
+                className="rounded-[22px] border border-[rgba(63,44,28,0.18)] bg-white/90 px-4 py-4 shadow-none"
               >
                 <div className="flex items-end justify-between gap-4">
                   <div>
@@ -279,7 +258,7 @@ const ParentLoanPage = ({
                       {loan.loanName}
                     </h3>
                     <p className="mt-4 text-[0.9rem] font-black text-[var(--yd-text)]">
-                      요청 금액 {formatCurrency(loan.principalAmount)}
+                      신청 금액 {formatCurrency(loan.principalAmount)}
                     </p>
                   </div>
 
@@ -288,13 +267,13 @@ const ParentLoanPage = ({
                     onClick={() => void handleApprove(loan.userLoanId)}
                     disabled={approvingLoanId === loan.userLoanId}
                     className={[
-                      'rounded-[18px] px-6 py-3 text-sm font-black shadow-[0_10px_18px_rgba(121,93,36,0.08)]',
+                      'rounded-[16px] px-5 py-2.5 text-[0.9rem] font-black shadow-[0_10px_18px_rgba(121,93,36,0.08)]',
                       approvingLoanId === loan.userLoanId
                         ? 'cursor-not-allowed bg-[#eadf9d] text-[#8e7d45]'
                         : 'border border-[rgba(63,44,28,0.14)] bg-[rgba(255,252,244,0.92)] text-[var(--yd-text)]',
                     ].join(' ')}
                   >
-                    {approvingLoanId === loan.userLoanId ? '승인 중' : '승인'}
+                    {approvingLoanId === loan.userLoanId ? '승인 중' : '승인하기'}
                   </button>
                 </div>
               </article>

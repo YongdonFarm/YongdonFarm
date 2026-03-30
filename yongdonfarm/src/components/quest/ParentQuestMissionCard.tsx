@@ -26,7 +26,7 @@ const ParentQuestMissionCard = ({
         <button
           type="button"
           onClick={onPublishClick}
-          className="shrink-0 rounded-[12px] bg-[var(--yd-accent)] px-4 py-2 text-sm font-black text-[var(--yd-text)] shadow-[0_10px_18px_rgba(239,194,70,0.28)]"
+          className="shrink-0 rounded-[12px] border border-[rgba(240,207,76,0.35)] bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] px-4 py-2 text-sm font-black text-[var(--yd-text)] shadow-[0_12px_24px_rgba(209,165,42,0.22)]"
         >
           발행하기
         </button>
@@ -40,7 +40,7 @@ const ParentQuestMissionCard = ({
         >
           수정
         </button>
-        <p className="text-[0.92rem] font-black text-[var(--yd-text)]">일과보상 - {reward}</p>
+        <p className="text-[0.92rem] font-black text-[var(--yd-text)]">일과 보상 - {reward}</p>
       </div>
     </article>
   );

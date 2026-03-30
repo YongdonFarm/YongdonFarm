@@ -1,7 +1,8 @@
 interface ParentQuestReviewCardProps {
   title: string;
   reward: string;
-  completedDate: string;
+  completedDate?: string;
+  showCompletedDate?: boolean;
   onReviewClick?: () => void;
 }
 
@@ -9,6 +10,7 @@ const ParentQuestReviewCard = ({
   title,
   reward,
   completedDate,
+  showCompletedDate = true,
   onReviewClick,
 }: ParentQuestReviewCardProps) => {
   return (
@@ -17,22 +19,24 @@ const ParentQuestReviewCard = ({
         <div className="min-w-0">
           <h3 className="text-[1.15rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">{title}</h3>
           <p className="mt-1 text-[1.35rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-            {reward} 지급 대기중
+            {reward} 원 보상
           </p>
         </div>
 
-        <p className="pt-1 text-right text-[0.82rem] font-semibold text-[var(--yd-text-soft)]">
-          완료 일자 - {completedDate}
-        </p>
+        {showCompletedDate ? (
+          <p className="pt-1 text-right text-[0.82rem] font-semibold text-[var(--yd-text-soft)]">
+            완료 일시 - {completedDate}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-4 flex justify-end">
         <button
           type="button"
           onClick={onReviewClick}
-          className="rounded-[14px] bg-[var(--yd-accent)] px-7 py-2.5 text-sm font-black text-[var(--yd-text)] shadow-[0_10px_18px_rgba(239,194,70,0.28)]"
+          className="rounded-[14px] border border-[rgba(240,207,76,0.35)] bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] px-7 py-2.5 text-sm font-black text-[var(--yd-text)] shadow-[0_12px_24px_rgba(209,165,42,0.22)]"
         >
-          리뷰 작성
+          리뷰 하기
         </button>
       </div>
     </article>

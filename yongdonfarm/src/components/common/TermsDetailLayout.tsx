@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import backIcon from '@/assets/icons/back.svg';
 import TopBar from '@/components/common/TopBar';
 
 interface TermsDetailLayoutProps {
@@ -29,10 +30,10 @@ const TermsDetailLayout = ({
           <button
             type="button"
             onClick={onBack}
-            aria-label="뒤로 가기"
+            aria-label="뒤로가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'‹'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />

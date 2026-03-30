@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import exitIcon from '@/assets/icons/exit.svg';
+import { getParentChildHome, type ParentChildHomeData } from '@/api/parent';
 import ActionButton from '@/components/common/ActionButton';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
 import CreditCard from '@/components/home/CreditCard';
 import SummaryAmountCard from '@/components/home/SummaryAmountCard';
 import { createParentHomeTabs } from '@/constants/navigation';
-import exitIcon from '@/assets/icons/exit.svg';
-import { getParentChildHome, type ParentChildHomeData } from '@/api/parent';
 
 interface ParentHomePageProps {
   childId: number;
@@ -14,8 +14,10 @@ interface ParentHomePageProps {
   onAllowanceSettingClick?: () => void;
   onDepositHistoryClick?: () => void;
   onLoanPageClick?: () => void;
+  onWaitLoanClick?: () => void;
   onCreditClick?: () => void;
   onQuestClick?: () => void;
+  onWaitQuestClick?: () => void;
   onStoreClick?: () => void;
 }
 
@@ -25,10 +27,10 @@ const ExitButton = ({ onClick }: { onClick?: () => void }) => (
   <button
     type="button"
     onClick={onClick}
-    aria-label="자녀 선택으로 돌아가기"
-    className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--yd-border)] bg-[var(--yd-surface)] shadow-[0_10px_22px_rgba(118,88,29,0.08)] transition hover:-translate-y-0.5"
+    aria-label="나가기"
+    className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--yd-border)] bg-[var(--yd-surface)] shadow-[0_10px_22px_rgba(118,88,29,0.08)] transition hover:-translate-y-0.5"
   >
-    <img src={exitIcon} alt="" className="h-5 w-5 object-contain" />
+    <img src={exitIcon} alt="" className="h-4 w-4 object-contain" />
   </button>
 );
 
@@ -38,8 +40,10 @@ const ParentHomePage = ({
   onAllowanceSettingClick,
   onDepositHistoryClick,
   onLoanPageClick,
+  onWaitLoanClick,
   onCreditClick,
   onQuestClick,
+  onWaitQuestClick,
   onStoreClick,
 }: ParentHomePageProps) => {
   const [data, setData] = useState<ParentChildHomeData | null>(null);
@@ -51,17 +55,9 @@ const ParentHomePage = ({
       createParentHomeTabs({
         activeKey: 'home',
         onTabClick: (key) => {
-          if (key === 'loan') {
-            onLoanPageClick?.();
-          }
-
-          if (key === 'quest') {
-            onQuestClick?.();
-          }
-
-          if (key === 'store') {
-            onStoreClick?.();
-          }
+          if (key === 'loan') onLoanPageClick?.();
+          if (key === 'quest') onQuestClick?.();
+          if (key === 'store') onStoreClick?.();
         },
       }),
     [onLoanPageClick, onQuestClick, onStoreClick]
@@ -76,18 +72,12 @@ const ParentHomePage = ({
         setErrorMessage('');
 
         const response = await getParentChildHome(childId);
-
-        if (!isMounted) {
-          return;
-        }
+        if (!isMounted) return;
 
         setData(response.data);
       } catch {
-        if (!isMounted) {
-          return;
-        }
-
-        setErrorMessage('홈 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');
+        if (!isMounted) return;
+        setErrorMessage('홈 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -104,23 +94,23 @@ const ParentHomePage = ({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-transparent pb-28">
-        <TopBar title="부모 홈" subtitle="자녀 금융 현황을 불러오고 있어요." />
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(241,212,101,0.26)_0%,rgba(255,248,220,0.58)_18%,rgba(255,253,250,0.98)_34%,#ffffff_58%),linear-gradient(180deg,#fffdf7_0%,#ffffff_100%)] pb-28">
+        <TopBar title="우리 아이 홈" subtitle="자녀 정보를 불러오는 중이에요." />
       </div>
     );
   }
 
   if (!data || errorMessage) {
     return (
-      <div className="min-h-screen bg-transparent pb-28">
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(241,212,101,0.26)_0%,rgba(255,248,220,0.58)_18%,rgba(255,253,250,0.98)_34%,#ffffff_58%),linear-gradient(180deg,#fffdf7_0%,#ffffff_100%)] pb-28">
         <TopBar
-          title="부모 홈"
-          subtitle="자녀 금융 현황을 불러오지 못했어요."
+          title="우리 아이 홈"
+          subtitle="자녀 정보를 불러오지 못했어요."
           rightSlot={<ExitButton onClick={onExit} />}
         />
 
-        <main className="mx-auto mt-8 max-w-[520px] px-5">
-          <div className="rounded-[28px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.82)] p-6 text-center shadow-[0_18px_36px_rgba(121,90,32,0.10)]">
+        <main className="mx-auto mt-7 max-w-[496px] px-4">
+          <div className="rounded-[24px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.82)] p-5 text-center shadow-[0_18px_36px_rgba(121,90,32,0.10)]">
             <p className="text-sm font-semibold text-[var(--yd-text-soft)]">
               {errorMessage || '홈 정보를 불러오지 못했어요.'}
             </p>
@@ -131,37 +121,37 @@ const ParentHomePage = ({
   }
 
   return (
-    <div className="min-h-screen bg-transparent pb-28">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(241,212,101,0.26)_0%,rgba(255,248,220,0.58)_18%,rgba(255,253,250,0.98)_34%,#ffffff_58%),linear-gradient(180deg,#fffdf7_0%,#ffffff_100%)] pb-28">
       <TopBar
-        title={`${data.childName}님`}
-        subtitle="자녀의 용돈 흐름과 금융 상태를 한눈에 확인해 보세요."
+        title={`${data.childName}의 홈`}
+        subtitle="자녀의 자산, 대출, 일과 상태를 한눈에 확인해 보세요."
         rightSlot={<ExitButton onClick={onExit} />}
       />
 
-      <main className="mx-auto mt-8 max-w-[520px] space-y-6 px-5">
+      <main className="mx-auto mt-7 max-w-[496px] space-y-5 px-4">
         <SummaryAmountCard
-          title="자녀 입출금 통장"
+          title="정기 용돈 설정"
           amount={formatCurrency(data.amount)}
           actions={[
-            { label: '입출금 내역 보기', onClick: onDepositHistoryClick },
-            { label: '용돈 설정', onClick: onAllowanceSettingClick },
+            { label: '용돈 입금내역 확인', onClick: onDepositHistoryClick },
+            { label: '정기 용돈 설정', onClick: onAllowanceSettingClick },
           ]}
         />
 
         <SummaryAmountCard
           title="자녀 대출 현황"
           amount={formatCurrency(data.totalLoan)}
-          actions={[{ label: '대출 현황 보기', onClick: onLoanPageClick }]}
+          actions={[{ label: '대출 거래내역 확인', onClick: onLoanPageClick }]}
         />
 
         <CreditCard title="자녀 신용 점수" score={data.creditScore} onClick={onCreditClick} />
 
         <section className="grid gap-3">
-          <ActionButton className="rounded-[24px] px-5 py-4 text-left text-sm font-bold shadow-[0_12px_24px_rgba(121,93,36,0.08)]">
+          <ActionButton onClick={onWaitLoanClick} className="rounded-[24px] border-[rgba(223,191,105,0.48)] bg-[linear-gradient(180deg,rgba(255,248,220,0.98)_0%,rgba(255,234,154,0.96)_100%)] px-5 py-4 text-left text-sm font-bold text-[rgba(63,44,28,0.9)] shadow-[0_14px_26px_rgba(170,130,39,0.1)]">
             대출 승인 대기 {data.waitLoanCount}건
           </ActionButton>
-          <ActionButton className="rounded-[24px] px-5 py-4 text-left text-sm font-bold shadow-[0_12px_24px_rgba(121,93,36,0.08)]">
-            퀘스트 승인 대기 {data.waitQuestCount}건
+          <ActionButton onClick={onWaitQuestClick ?? onQuestClick} className="rounded-[24px] border-[rgba(223,191,105,0.48)] bg-[linear-gradient(180deg,rgba(255,248,220,0.98)_0%,rgba(255,234,154,0.96)_100%)] px-5 py-4 text-left text-sm font-bold text-[rgba(63,44,28,0.9)] shadow-[0_14px_26px_rgba(170,130,39,0.1)]">
+            일과 리뷰 대기 {data.waitQuestCount}건
           </ActionButton>
         </section>
       </main>

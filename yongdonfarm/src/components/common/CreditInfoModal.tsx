@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import CreditStage1Icon from '@/assets/icons/credit-1.svg?react';
 import CreditStage2Icon from '@/assets/icons/credit-2.svg?react';
 import CreditStage3Icon from '@/assets/icons/credit-3.svg?react';
@@ -22,7 +23,7 @@ const CreditInfoModal = ({ open, onClose }: CreditInfoModalProps) => {
     return null;
   }
 
-  return (
+  const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(31,26,20,0.36)] px-6">
       <div className="w-full max-w-[360px] rounded-[28px] bg-white px-6 py-6 shadow-[0_22px_44px_rgba(31,26,20,0.24)]">
         <div className="flex items-start justify-between gap-4">
@@ -62,6 +63,8 @@ const CreditInfoModal = ({ open, onClose }: CreditInfoModalProps) => {
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default CreditInfoModal;

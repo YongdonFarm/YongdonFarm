@@ -28,9 +28,14 @@ const ProductTerminationModal = ({
         <div className="flex items-end gap-4">
           <img src={scarecrowNormalIcon} alt="" className="h-20 w-20 shrink-0 object-contain" />
 
-          <p className="whitespace-pre-line text-[1rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text)]">
-            {`${productName}을(를) 해지하시겠어요?\n해지 후에는 다시 되돌릴 수 없어요.`}
-          </p>
+          <div className="space-y-2">
+            <p className="whitespace-pre-line text-[1rem] font-black leading-[1.45] tracking-[-0.03em] text-[var(--yd-text)]">
+              {`${productName}을(를) 해지하시겠어요?\n해지 후에는 다시 되돌릴 수 없어요.`}
+            </p>
+            <p className="text-[0.92rem] font-black leading-[1.5] tracking-[-0.02em] text-[#d14b4b]">
+              농부의 평판이 30점 떨어져요.
+            </p>
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import backIcon from '@/assets/icons/back.svg';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
 import CreditCard from '@/components/home/CreditCard';
@@ -198,12 +199,12 @@ const ParentCreditPage = ({
             aria-label="뒤로가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />
 
-      <main className="mx-auto mt-5 max-w-[520px] px-5">
+      <main className="mx-auto mt-4 max-w-[496px] px-4">
         <CreditCard title="우리 자녀 농부의 평판" score={currentScore} />
 
         <section className="mt-10">

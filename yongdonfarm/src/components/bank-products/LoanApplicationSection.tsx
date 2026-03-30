@@ -93,7 +93,7 @@ const LoanApplicationSection = ({ loanRate, onApplyComplete }: LoanApplicationSe
   return (
     <>
       {signatureDataUrl ? (
-        <article className="rounded-[26px] border border-[rgba(63,44,28,0.22)] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(121,93,36,0.04)]">
+        <article className="rounded-[26px] border border-[rgba(223,191,105,0.5)] bg-[linear-gradient(180deg,rgba(255,255,255,0.99)_0%,rgba(255,243,198,0.96)_100%)] px-5 py-5 shadow-[0_16px_28px_rgba(170,130,39,0.1)]">
           <div className="space-y-5">
             <div className="space-y-1">
               <p className="text-[1.05rem] font-black text-[var(--yd-text)]">
@@ -103,7 +103,7 @@ const LoanApplicationSection = ({ loanRate, onApplyComplete }: LoanApplicationSe
 
             <p className="text-[0.98rem] leading-8 text-[var(--yd-text)]">
               본인은 대출 목적을 <strong>[{loanName}]</strong>으로 정하고,{' '}
-              <strong>[{formatCurrency(loanAmount)}]</strong>을 대출 신청합니다. 매월 이자는{' '}
+              <strong>[{formatCurrency(loanAmount)}]</strong>을 대출 신청합니다. 총 연이자는{' '}
               <strong>[{formatCurrency(monthlyInterest)}]</strong>이며, 약속한 목적 외 사용을 하지
               않겠습니다.
             </p>
@@ -143,7 +143,7 @@ const LoanApplicationSection = ({ loanRate, onApplyComplete }: LoanApplicationSe
           </div>
         </article>
       ) : (
-        <article className="rounded-[24px] border-2 border-[rgba(63,44,28,0.78)] bg-white px-4 py-4">
+        <article className="rounded-[24px] border border-[rgba(223,191,105,0.58)] bg-white px-4 py-4 shadow-[0_18px_30px_rgba(170,130,39,0.12)]">
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[1rem] font-black text-[var(--yd-text-soft)]">현재 대출 금리</p>

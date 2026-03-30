@@ -19,8 +19,8 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
     if (!canvas) return;
 
     const ratio = window.devicePixelRatio || 1;
-    const width = 380;
-    const height = 260;
+    const width = 340;
+    const height = 220;
 
     canvas.width = width * ratio;
     canvas.height = height * ratio;
@@ -100,23 +100,23 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(35,23,12,0.38)] px-4">
-      <div className="w-full max-w-[440px] rounded-[24px] bg-white p-5 shadow-[0_24px_60px_rgba(0,0,0,0.18)]">
+      <div className="w-full max-w-[390px] rounded-[22px] bg-white p-4 shadow-[0_24px_60px_rgba(0,0,0,0.18)]">
         <div className="flex items-center justify-between">
-          <h2 className="text-[1.35rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+          <h2 className="text-[1.15rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
             서명하기
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-black text-[var(--yd-text-soft)]"
+            className="text-[0.82rem] font-black text-[var(--yd-text-soft)]"
           >
             닫기
           </button>
         </div>
 
-        <div className="relative mt-4 overflow-hidden rounded-[18px] border border-[rgba(63,44,28,0.24)] bg-white">
+        <div className="relative mt-3 overflow-hidden rounded-[16px] border border-[rgba(63,44,28,0.24)] bg-white">
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="relative h-28 w-28 opacity-40">
+            <div className="relative h-24 w-24 opacity-40">
               <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[var(--yd-text)]" />
               <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-[var(--yd-text)]" />
             </div>
@@ -131,11 +131,11 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
           />
         </div>
 
-        <div className="mt-3 flex justify-end">
+        <div className="mt-2 flex justify-end">
           <button
             type="button"
             onClick={handleClear}
-            className="text-sm font-black text-[var(--yd-text-soft)]"
+            className="text-[0.82rem] font-black text-[var(--yd-text-soft)]"
           >
             다시 쓰기
           </button>
@@ -143,7 +143,7 @@ const LoanSignatureModal = ({ open, onClose, onConfirm }: LoanSignatureModalProp
 
         <PrimaryButton
           type="button"
-          className="mt-4 rounded-[12px] py-3.5 text-[1rem] shadow-none"
+          className="mt-3 rounded-[10px] py-2.5 text-[0.92rem] shadow-none"
           disabled={!hasStroke}
           onClick={handleConfirm}
         >

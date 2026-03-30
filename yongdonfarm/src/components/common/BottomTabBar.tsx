@@ -10,20 +10,23 @@ const BottomTabBar = ({ items }: BottomTabBarProps) => {
     <nav className="fixed bottom-0 left-0 right-0 border-t border-[var(--yd-border)] bg-[rgba(255,250,240,0.96)] px-4 py-3 backdrop-blur">
       <ul className="mx-auto flex max-w-md items-center justify-between">
         {items.map((item) => {
-          const Icon = item.icon;
+          const iconSrc = item.active && item.activeIcon ? item.activeIcon : item.icon;
 
           return (
             <li key={item.key}>
-              <button onClick={item.onClick} className="flex w-16 flex-col items-center gap-1">
-                <Icon
-                  className={clsx(
-                    'h-6 w-6',
-                    item.active ? 'text-[var(--yd-accent)]' : 'text-[#b8a17b]'
-                  )}
+              <button
+                onClick={item.onClick}
+                className="flex w-[4.5rem] flex-col items-center gap-1"
+              >
+                <img
+                  src={iconSrc}
+                  alt=""
+                  className="h-6 w-6 object-contain"
+                  aria-hidden="true"
                 />
                 <span
                   className={clsx(
-                    'text-xs font-bold',
+                    'text-center text-[0.68rem] font-bold leading-[1.2]',
                     item.active ? 'text-[var(--yd-accent)]' : 'text-[#b8a17b]'
                   )}
                 >
