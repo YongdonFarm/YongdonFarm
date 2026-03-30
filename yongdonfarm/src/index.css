@@ -28,10 +28,17 @@ body {
     radial-gradient(circle at top, rgba(255, 232, 146, 0.9), transparent 32%),
     linear-gradient(180deg, #fff7d8 0%, #f8efc9 42%, #f6ead7 100%);
   color: var(--yd-text);
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
 }
