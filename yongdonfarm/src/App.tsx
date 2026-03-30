@@ -22,6 +22,7 @@ import ParentCreditPage from '@/pages/ParentCreditPage';
 import ParentLoanPage from '@/pages/ParentLoanPage';
 import ParentLoanHistoryPage from '@/pages/ParentLoanHistoryPage';
 import ParentQuestPage from '@/pages/ParentQuestPage';
+import ParentQuestTemplatePage from '@/pages/ParentQuestTemplatePage';
 import ParentStorePage from '@/pages/ParentStorePage';
 import RoleSelectPage from '@/pages/RoleSelectPage';
 import {
@@ -33,6 +34,25 @@ import {
 } from '@/api/auth';
 
 const DEFAULT_CHILD_NAME = '용돈이';
+
+const PARENT_CHILD_ID_STORAGE_KEY = 'parentSelectedChildId';
+const PARENT_CHILD_NAME_STORAGE_KEY = 'parentSelectedChildName';
+
+const getStoredParentChildId = () => {
+  if (typeof window === 'undefined') return null;
+
+  const rawValue = window.localStorage.getItem(PARENT_CHILD_ID_STORAGE_KEY);
+  if (!rawValue) return null;
+
+  const parsedValue = Number(rawValue);
+  return Number.isFinite(parsedValue) ? parsedValue : null;
+};
+
+const getStoredParentChildName = () => {
+  if (typeof window === 'undefined') return DEFAULT_CHILD_NAME;
+
+  return window.localStorage.getItem(PARENT_CHILD_NAME_STORAGE_KEY) ?? DEFAULT_CHILD_NAME;
+};
 
 const getDefaultPathByRole = (role: AppRole) => {
   if (role === null) return '/';
@@ -65,10 +85,19 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [authRole, setAuthRole] = useState<AppRole>(() => getRoleFromPathname(window.location.pathname));
-  const [selectedChildName, setSelectedChildName] = useState<string>(DEFAULT_CHILD_NAME);
-  const [selectedParentChildId, setSelectedParentChildId] = useState<number | null>(null);
+  const [selectedChildName, setSelectedChildName] = useState<string>(() => getStoredParentChildName());
+  const [selectedParentChildId, setSelectedParentChildId] = useState<number | null>(() =>
+    getStoredParentChildId()
+  );
   const pathnameRole = getRoleFromPathname(location.pathname);
   const effectiveRole = pathnameRole ?? authRole;
+
+  const clearSelectedParentChild = () => {
+    setSelectedParentChildId(null);
+    setSelectedChildName(DEFAULT_CHILD_NAME);
+    window.localStorage.removeItem(PARENT_CHILD_ID_STORAGE_KEY);
+    window.localStorage.removeItem(PARENT_CHILD_NAME_STORAGE_KEY);
+  };
 
   useEffect(() => {
     const pathnameRole = getRoleFromPathname(location.pathname);
@@ -77,6 +106,24 @@ function App() {
       setAuthRole(pathnameRole);
     }
   }, [authRole, location.pathname]);
+
+  useEffect(() => {
+    if (selectedParentChildId === null) {
+      window.localStorage.removeItem(PARENT_CHILD_ID_STORAGE_KEY);
+      return;
+    }
+
+    window.localStorage.setItem(PARENT_CHILD_ID_STORAGE_KEY, String(selectedParentChildId));
+  }, [selectedParentChildId]);
+
+  useEffect(() => {
+    if (!selectedChildName || selectedChildName === DEFAULT_CHILD_NAME) {
+      window.localStorage.removeItem(PARENT_CHILD_NAME_STORAGE_KEY);
+      return;
+    }
+
+    window.localStorage.setItem(PARENT_CHILD_NAME_STORAGE_KEY, selectedChildName);
+  }, [selectedChildName]);
 
   const defaultPath = useMemo(() => getDefaultPathByRole(effectiveRole), [effectiveRole]);
 
@@ -184,7 +231,11 @@ function App() {
         element={
           effectiveRole === 'ROLE_CHILD' ? (
             <ChildHomePage
-              onAccountHistoryClick={() => navigate('/child/account-history')}
+              onAccountHistoryClick={({ childName, balance }) =>
+                navigate('/child/account-history', {
+                  state: { childName, balance },
+                })
+              }
               onCreditClick={() => navigate('/child/credit')}
               onTransferClick={() => navigate('/child/transfer')}
               onRepaymentClick={() =>
@@ -330,16 +381,6 @@ function App() {
                   },
                 })
               }
-              onSavingTransferClick={(payload) =>
-                navigate('/child/transfer', {
-                  state: {
-                    source: 'granary-saving',
-                    productId: payload.productId,
-                    productName: payload.productName,
-                    receiverAccountNumber: payload.accountNumber,
-                  },
-                })
-              }
               onLoanRepaymentClick={(payload) =>
                 navigate('/child/repayment', {
                   state: {
@@ -403,7 +444,6 @@ function App() {
         element={
           effectiveRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
-              onBack={() => navigate('/child/transfer')}
               onConfirm={() => {
                 const state = (location.state ?? {}) as { source?: string; productId?: string };
 
@@ -456,7 +496,6 @@ function App() {
         element={
           effectiveRole === 'ROLE_CHILD' ? (
             <ChildTransferAuthPage
-              onBack={() => navigate('/child/repayment')}
               onConfirm={() => {
                 const state = (location.state ?? {}) as { source?: string; productId?: string };
 
@@ -478,11 +517,21 @@ function App() {
         path="/child/account-history"
         element={
           effectiveRole === 'ROLE_CHILD' ? (
-            <ChildAccountHistoryPage
-              childName={selectedChildName}
-              onBack={() => navigate('/child/home')}
-              onTransferClick={() => navigate('/child/transfer')}
-            />
+            (() => {
+              const childAccountHistoryState = (location.state ?? {}) as {
+                childName?: string;
+                balance?: number;
+              };
+
+              return (
+                <ChildAccountHistoryPage
+                  childName={childAccountHistoryState.childName ?? selectedChildName}
+                  balance={childAccountHistoryState.balance}
+                  onBack={() => navigate('/child/home')}
+                  onTransferClick={() => navigate('/child/transfer')}
+                />
+              );
+            })()
           ) : (
             <Navigate to={defaultPath} replace />
           )
@@ -496,12 +545,17 @@ function App() {
             selectedParentChildId ? (
               <ParentHomePage
                 childId={selectedParentChildId}
-                onExit={() => navigate('/parent/select-child')}
+                onExit={() => {
+                  clearSelectedParentChild();
+                  navigate('/parent/select-child');
+                }}
                 onAllowanceSettingClick={() => navigate('/parent/allowance-setting')}
                 onDepositHistoryClick={() => navigate('/parent/deposit-history')}
                 onLoanPageClick={() => navigate('/parent/loans')}
+                onWaitLoanClick={() => navigate('/parent/loans', { state: { initialCategory: 'wait' } })}
                 onCreditClick={() => navigate('/parent/credit')}
                 onQuestClick={() => navigate('/parent/quest')}
+                onWaitQuestClick={() => navigate('/parent/quest')}
                 onStoreClick={() => navigate('/parent/store')}
               />
             ) : (
@@ -572,6 +626,30 @@ function App() {
                 onHomeClick={() => navigate('/parent/home')}
                 onLoanClick={() => navigate('/parent/loans')}
                 onStoreClick={() => navigate('/parent/store')}
+                onTemplateCreateClick={() => navigate('/parent/quest/templates')}
+              />
+            ) : (
+              <Navigate to="/parent/select-child" replace />
+            )
+          ) : (
+            <Navigate to={defaultPath} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/parent/quest/templates"
+        element={
+          effectiveRole === 'ROLE_PARENT' ? (
+            selectedParentChildId ? (
+              <ParentQuestTemplatePage
+                childId={selectedParentChildId}
+                onBack={() => navigate('/parent/quest')}
+                onUseTemplate={(template) =>
+                  navigate('/parent/quest', {
+                    state: { template },
+                  })
+                }
               />
             ) : (
               <Navigate to="/parent/select-child" replace />
