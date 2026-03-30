@@ -1,0 +1,92 @@
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    environment {
+        GIT_URL = 'https://lab.ssafy.com/s14-fintech-finance-sub1/S14P21A106.git'
+        GIT_CREDENTIALS_ID = 'gitlab-credentials'
+        BRANCH_NAME = 'backend-dev'
+        PROJECT_DIR = 'backend/yongdonfarm'
+
+        IMAGE_NAME = 'mindesu/yongdonfarm-backend'
+        IMAGE_TAG = 'dev'
+        LOCAL_IMAGE = "${IMAGE_NAME}:${IMAGE_TAG}"
+
+        DOCKER_CREDENTIALS_ID = 'dockerhub-credentials'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: "${BRANCH_NAME}",
+                    url: "${GIT_URL}",
+                    credentialsId: "${GIT_CREDENTIALS_ID}"
+            }
+        }
+
+        stage('Grant Execute Permission') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh 'chmod +x ./gradlew'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh './gradlew clean bootJar -x test'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh "docker build -t ${LOCAL_IMAGE} ."
+                }
+            }
+        }
+
+        stage('Docker Login') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKER_CREDENTIALS_ID}",
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    sh 'echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin'
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                sh "docker push ${LOCAL_IMAGE}"
+            }
+        }
+
+        stage('Compose Validate') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh 'docker compose -f compose.yml config'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ backend-dev CI + Docker Hub dev push 성공'
+        }
+        failure {
+            echo '❌ backend-dev CI 실패'
+        }
+        always {
+            sh 'docker image prune -f || true'
+        }
+    }
+}
