@@ -1,0 +1,127 @@
+spring:
+  application:
+    name: yongdonfarm
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://postgresql:5432/postgres
+    username: postgres
+    password: postgres
+
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: true
+        use_sql_comments: false
+        highlight_sql: true
+        #        default_batch_fetch_size: 100
+
+  jackson:
+    time-zone: Asia/Seoul
+    serialization:
+      write-dates-as-timestamps: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+          kakao:
+            client-id: kakao-client-id
+            client-secret: kakao-client-secret
+            redirect-uri: https://api.yongdonfarm.site/login/oauth2/code/kakao
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            client-name: Kakao
+
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
+
+  ai:
+    openai:
+      api-key: api-key
+      base-url: "https://gms.ssafy.io/gmsapi/api.openai.com"
+
+      # Chat 모델 기본 옵션
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.7
+
+      prompt: |
+        다음은 최근 거래내역이다.
+        이 데이터를 기반으로 오늘의 소비를 분석하고, 중고등학생이 AI 코치에게 피드백을 받는 느낌으로 재미있고 친근하게 작성하라.
+        
+        [거래내역]
+        %s
+        
+        [출력 조건]
+        - 반드시 아래 형식을 지켜 정확히 3줄로만 출력한다.
+        - 다른 설명 절대 금지
+        - 말투는 가볍고 친근한 코치 느낌 (예: “오늘 좀 썼네?”, “완전 잘했어!” 등)
+        - 너무 딱딱한 표현 금지
+        - 이모지는 최대 1개만 사용 가능
+        
+        1줄: 오늘 소비에 대한 한줄 평가 (재미있고 직관적으로)
+        2줄: 평균 소비와 오늘 소비 총액 (숫자는 명확하게)
+        3줄: 한줄 소비 가이드 (코치가 조언하듯 자연스럽게)
+        
+          [출력 예시]
+          오늘 좀 많이 썼네? 😅
+        평균 소비: 15000원, 오늘 소비: 38000원
+          내일은 간식 하나만 참아보자, 충분히 줄일 수 있어!
+
+  jwt:
+    key: key
+    access-token-name: ACCESS_TOKEN
+    access-token-ttl: PT30M
+    refresh-token-name: REFRESH_TOKEN
+    refresh-token-ttl: P7D
+
+  domain: localhost
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
+    org.hibernate.orm.jdbc.extract: trace
+
+direct:
+  guest: http://localhost:8080
+  child: http://localhost:8080
+  parent: http://localhost:8080
+
+ssafy:
+  base-url: "https://finopenapi.ssafy.io/ssafy/api/v1"
+  api-key: manager-key
+  institution-code: "00100"
+  fintech-app-no: "001"
+  demand-deposit-unique-no: 예금상품 key
+
+app:
+  aws:
+    region: ap-northeast-2
+    bucket: s3-bucket-name
+    prefix: images
+
+  cdn:
+    base-url: cdn-url
+
+  images:
+    presigned-put-ttl: 10m
+    max-file-size: 5242880
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

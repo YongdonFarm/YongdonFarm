@@ -1,0 +1,22 @@
+name: yongdonfarm-prod
+services:
+  backend:
+    image: mindesu/yongdonfarm-backend:latest
+    container_name: yongdonfarm-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./runtime/application.yml:/config/application.yml:ro
+    environment:
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/
+      TZ: Asia/Seoul
+      AWS_ACCESS_KEY_ID: access_key_id
+      AWS_SECRET_ACCESS_KEY: access_key
+      AWS_REGION: ap-northeast-2
+    networks:
+      - yongdonfarm-network
+
+networks:
+  yongdonfarm-network:
+    external: true
