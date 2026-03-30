@@ -18,10 +18,12 @@ const QuestRating = ({ value }: { value: number }) => (
 
 interface QuestCardProps {
   item: QuestItem;
+  onPrimaryActionClick?: () => void;
+  onSecondaryActionClick?: () => void;
   onCompleteClick?: () => void;
 }
 
-const QuestCard = ({ item, onCompleteClick }: QuestCardProps) => (
+const QuestCard = ({ item, onPrimaryActionClick, onSecondaryActionClick, onCompleteClick }: QuestCardProps) => (
   <article className="rounded-[30px] border border-[rgba(63,44,28,0.18)] bg-white px-5 py-5 shadow-[0_10px_24px_rgba(121,93,36,0.05)]">
     <div className="flex items-start justify-between gap-4">
       <div>
@@ -41,10 +43,12 @@ const QuestCard = ({ item, onCompleteClick }: QuestCardProps) => (
       <QuestTag label={item.tag} />
     </div>
 
-    {item.status === 'before' ? (
+    {item.status === 'before' && item.primaryActionLabel ? (
       <div className="mt-4 flex justify-end">
         <button
           type="button"
+          onClick={onPrimaryActionClick}
+          disabled={item.primaryActionDisabled}
           className="min-w-[160px] rounded-[10px] bg-[#ffe13a] px-5 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
         >
           {item.primaryActionLabel}
@@ -53,20 +57,26 @@ const QuestCard = ({ item, onCompleteClick }: QuestCardProps) => (
     ) : null}
 
     {item.status === 'doing' ? (
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className="rounded-[10px] bg-[#d9d9d9] px-4 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
-        >
-          {item.secondaryActionLabel}
-        </button>
-        <button
-          type="button"
-          onClick={onCompleteClick}
-          className="rounded-[10px] bg-[#ffe13a] px-4 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
-        >
-          {item.primaryActionLabel}
-        </button>
+      <div className={`mt-4 grid gap-2 ${item.secondaryActionLabel ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {item.secondaryActionLabel ? (
+          <button
+            type="button"
+            onClick={onSecondaryActionClick}
+            className="rounded-[10px] bg-[#d9d9d9] px-4 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
+          >
+            {item.secondaryActionLabel}
+          </button>
+        ) : null}
+        {item.primaryActionLabel ? (
+          <button
+            type="button"
+            onClick={onCompleteClick}
+            disabled={item.primaryActionDisabled}
+            className="rounded-[10px] bg-[#ffe13a] px-4 py-3 text-[0.85rem] font-black text-[var(--yd-text)] disabled:bg-[#e5dcc0] disabled:text-[#8d846f]"
+          >
+            {item.primaryActionLabel}
+          </button>
+        ) : null}
       </div>
     ) : null}
 
@@ -74,14 +84,15 @@ const QuestCard = ({ item, onCompleteClick }: QuestCardProps) => (
       <div className="mt-4 flex items-end justify-between gap-3">
         {typeof item.rating === 'number' ? (
           <QuestRating value={item.rating} />
-        ) : (
+        ) : item.primaryActionLabel ? (
           <button
             type="button"
-            className="ml-auto rounded-[10px] bg-[#ffe13a] px-5 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
+            disabled={item.primaryActionDisabled}
+            className="ml-auto rounded-[10px] bg-[#fff0a8] px-5 py-3 text-[0.85rem] font-black text-[var(--yd-text)]"
           >
             {item.primaryActionLabel}
           </button>
-        )}
+        ) : null}
       </div>
     ) : null}
   </article>

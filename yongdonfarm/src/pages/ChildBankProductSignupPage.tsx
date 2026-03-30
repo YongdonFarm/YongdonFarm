@@ -13,6 +13,9 @@ interface ChildBankProductSignupPageProps {
   open: boolean;
   productId: string;
   productName: string;
+  defaultAmount?: number;
+  minAmount?: number;
+  maxAmount?: number;
   onClose: () => void;
   onConfirm?: () => void;
 }
@@ -22,6 +25,8 @@ interface ConfirmModalProps {
   message: string;
   isSubmitting: boolean;
   errorMessage: string;
+  confirmLabel?: string;
+  hideCancel?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -31,6 +36,8 @@ const ConfirmModal = ({
   message,
   isSubmitting,
   errorMessage,
+  confirmLabel = '가입하기',
+  hideCancel = false,
   onCancel,
   onConfirm,
 }: ConfirmModalProps) => {
@@ -50,22 +57,24 @@ const ConfirmModal = ({
           <p className="mt-3 text-[0.78rem] font-semibold text-[#d55442]">{errorMessage}</p>
         ) : null}
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className="rounded-[14px] bg-[#e9e9e9] px-4 py-3 text-[0.9rem] font-black text-[var(--yd-text)]"
-          >
-            취소하기
-          </button>
+        <div className={`mt-4 grid gap-2.5 ${hideCancel ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {!hideCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={isSubmitting}
+              className="rounded-[20px] bg-[#e9e9e9] py-3 text-[0.9rem] font-black text-[var(--yd-text)]"
+            >
+              취소하기
+            </button>
+          ) : null}
           <PrimaryButton
             type="button"
             className="rounded-[14px] py-3 text-[0.9rem] shadow-none"
             disabled={isSubmitting}
             onClick={onConfirm}
           >
-            {isSubmitting ? '가입 중...' : '가입하기'}
+            {isSubmitting ? '가입 중...' : confirmLabel}
           </PrimaryButton>
         </div>
       </div>
@@ -83,26 +92,36 @@ const ChildBankProductSignupPage = ({
   open,
   productId,
   productName,
+  defaultAmount = 10000,
+  minAmount = 0,
+  maxAmount = Number.MAX_SAFE_INTEGER,
   onClose,
   onConfirm,
 }: ChildBankProductSignupPageProps) => {
   const routeMeta = parseBankProductRouteId(productId);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
-  const [amount, setAmount] = useState('10000');
+  const [amount, setAmount] = useState(() => String(defaultAmount));
   const [hasSignature, setHasSignature] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const numericAmount = Number(amount);
+  const amountRangeError =
+    amount && (numericAmount < minAmount || numericAmount > maxAmount)
+      ? `${minAmount.toLocaleString('ko-KR')}원부터 ${maxAmount.toLocaleString('ko-KR')}원 사이로 입력해 주세요.`
+      : '';
 
   useEffect(() => {
     if (!open) return;
-    setAmount('10000');
+    setAmount(String(defaultAmount));
     setHasSignature(false);
     setIsConfirmModalOpen(false);
+    setIsCompleted(false);
     setIsSubmitting(false);
     setErrorMessage('');
-  }, [open]);
+  }, [defaultAmount, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -187,7 +206,14 @@ const ChildBankProductSignupPage = ({
     const canvas = canvasRef.current;
     const initialAmount = Number(amount);
 
-    if (!canvas || !hasSignature || initialAmount <= 0 || isSubmitting) {
+    if (
+      !canvas ||
+      !hasSignature ||
+      initialAmount <= 0 ||
+      initialAmount < minAmount ||
+      initialAmount > maxAmount ||
+      isSubmitting
+    ) {
       return;
     }
 
@@ -212,9 +238,8 @@ const ChildBankProductSignupPage = ({
         });
       }
 
-      setIsConfirmModalOpen(false);
-      onClose();
-      onConfirm?.();
+      setErrorMessage('');
+      setIsCompleted(true);
     } catch {
       setErrorMessage('가입 처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
     } finally {
@@ -258,6 +283,9 @@ const ChildBankProductSignupPage = ({
                 가입 금액(원)
               </span>
             </label>
+            {amountRangeError ? (
+              <p className="mt-2 text-[0.84rem] font-semibold text-[#d55442]">{amountRangeError}</p>
+            ) : null}
           </section>
 
           <section className="mt-8">
@@ -304,7 +332,7 @@ const ChildBankProductSignupPage = ({
           <PrimaryButton
             type="button"
             className="mt-7 rounded-[12px] py-3.5 text-[1.05rem] shadow-none"
-            disabled={Number(amount) <= 0 || !hasSignature}
+            disabled={numericAmount <= 0 || Boolean(amountRangeError) || !hasSignature}
             onClick={() => setIsConfirmModalOpen(true)}
           >
             가입하기
@@ -314,15 +342,28 @@ const ChildBankProductSignupPage = ({
 
       <ConfirmModal
         open={isConfirmModalOpen}
-        message={`정말 ${productName}에 가입할까요?`}
+        message={
+          isCompleted
+            ? `${productName} 가입이 완료되었어요.\n나의 곳간에서 바로 확인해 보세요.`
+            : `정말 ${productName}에 가입할까요?`
+        }
         isSubmitting={isSubmitting}
-        errorMessage={errorMessage}
+        errorMessage={isCompleted ? '' : errorMessage}
+        confirmLabel={isCompleted ? '나의 곳간 보기' : '가입하기'}
+        hideCancel={isCompleted}
         onCancel={() => {
           if (isSubmitting) return;
           setIsConfirmModalOpen(false);
           setErrorMessage('');
         }}
         onConfirm={() => {
+          if (isCompleted) {
+            setIsConfirmModalOpen(false);
+            onClose();
+            onConfirm?.();
+            return;
+          }
+
           void handleConfirmSignup();
         }}
       />

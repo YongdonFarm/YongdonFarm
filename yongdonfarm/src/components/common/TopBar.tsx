@@ -6,9 +6,17 @@ interface TopBarProps {
   leftSlot?: ReactNode;
   rightSlot?: ReactNode;
   centerTitle?: boolean;
+  compact?: boolean;
 }
 
-const TopBar = ({ title, subtitle, leftSlot, rightSlot, centerTitle = false }: TopBarProps) => {
+const TopBar = ({
+  title,
+  subtitle,
+  leftSlot,
+  rightSlot,
+  centerTitle = false,
+  compact = false,
+}: TopBarProps) => {
   if (centerTitle) {
     return (
       <header className="flex items-center justify-between px-5 pt-6">
@@ -27,20 +35,26 @@ const TopBar = ({ title, subtitle, leftSlot, rightSlot, centerTitle = false }: T
   }
 
   return (
-    <header className="flex items-start justify-between gap-4 px-5 pt-8">
+    <header
+      className={`flex items-start justify-between gap-4 px-5 ${
+        compact ? 'min-h-[72px] items-center py-4' : 'pt-8'
+      }`}
+    >
       {leftSlot ? <div className="shrink-0">{leftSlot}</div> : null}
       <div className="flex-1">
-        {subtitle && (
-          <p className="text-sm font-semibold leading-snug text-[var(--yd-text-soft)]">
-            {subtitle}
-          </p>
-        )}
-        <h1 className="mt-2 text-[1.65rem] font-black leading-tight tracking-[-0.03em] text-[var(--yd-text)]">
+        {subtitle ? (
+          <p className="text-sm font-semibold leading-snug text-[var(--yd-text-soft)]">{subtitle}</p>
+        ) : null}
+        <h1
+          className={`font-black leading-tight tracking-[-0.03em] text-[var(--yd-text)] ${
+            compact ? 'text-[1.45rem]' : 'mt-2 text-[1.65rem]'
+          }`}
+        >
           {title}
         </h1>
       </div>
 
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+      {rightSlot ? <div className="shrink-0">{rightSlot}</div> : null}
     </header>
   );
 };

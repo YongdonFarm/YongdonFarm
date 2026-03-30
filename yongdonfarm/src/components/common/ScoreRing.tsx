@@ -30,9 +30,9 @@ const ScoreRing = ({ score }: ScoreRingProps) => {
   const Icon = scoreRingIcons[stage];
 
   return (
-    <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
+    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
       <Icon className="h-full w-full" />
-      <span className="absolute text-[1.35rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
+      <span className="absolute text-[1.02rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
         {normalizedScore}
       </span>
     </div>

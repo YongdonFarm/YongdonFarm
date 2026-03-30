@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
-import type { AccountHistoryFilters, AccountHistoryRecord } from '@/components/common/AccountHistoryPageBase';
-import ActionButton from '@/components/common/ActionButton';
+import type {
+  AccountHistoryFilters,
+  AccountHistoryRecord,
+} from '@/components/common/AccountHistoryPageBase';
 import AccountHistoryPageBase from '@/components/common/AccountHistoryPageBase';
 import BaseCard from '@/components/common/BaseCard';
 import PrimaryButton from '@/components/common/PrimaryButton';
@@ -14,14 +16,9 @@ import {
   type AccountHistorySearchRequest,
   type LoanHistoryData,
 } from '@/api/accountHistory';
+import { checkUserPin } from '@/api/auth';
 import { terminateDepositAccount, terminateSavingAccount } from '@/api/bankProducts';
 import type { GranaryCategory } from '@/constants/granary';
-
-interface SavingTransferPayload {
-  productId: string;
-  productName: string;
-  accountNumber: string;
-}
 
 interface LoanRepaymentPayload {
   productId: string;
@@ -33,7 +30,6 @@ interface ChildGranaryProductHistoryPageProps {
   onBack?: () => void;
   onTerminateConfirm?: () => void;
   onTermsClick?: (productId: string) => void;
-  onSavingTransferClick?: (payload: SavingTransferPayload) => void;
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
 }
 
@@ -55,9 +51,38 @@ interface ProductSummaryCardProps {
     totalAmount: number;
   } | null;
   onTermsClick?: (productId: string) => void;
-  onSavingTransferClick?: (payload: SavingTransferPayload) => void;
   onLoanRepaymentClick?: (payload: LoanRepaymentPayload) => void;
 }
+
+interface TerminationAuthModalProps {
+  open: boolean;
+  productName: string;
+  authCode: string;
+  errorMessage: string;
+  isSubmitting: boolean;
+  onCodeInput: (value: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+const codeLength = 4;
+const keypadNumbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'];
+
+const CompletionMark = () => {
+  return (
+    <div className="flex h-36 w-36 items-center justify-center rounded-full bg-[linear-gradient(180deg,#ffe46d_0%,#f0cf4c_100%)] shadow-[0_20px_40px_rgba(209,165,42,0.2)]">
+      <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path
+          d="M18 33.5L28 43.5L46.5 24.5"
+          stroke="#1F1A14"
+          strokeWidth="5.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+};
 
 const formatRequestDate = (date: Date) => {
   const year = date.getFullYear();
@@ -130,11 +155,10 @@ const ProductSummaryCard = ({
   accountNumber,
   loanSummary,
   onTermsClick,
-  onSavingTransferClick,
   onLoanRepaymentClick,
 }: ProductSummaryCardProps) => {
   const actionButtons = useMemo(() => {
-    if (category === 'deposit') {
+    if (category === 'deposit' || category === 'saving') {
       return [
         <PrimaryButton
           key="terms"
@@ -143,36 +167,7 @@ const ProductSummaryCard = ({
           className="rounded-[10px] px-5 py-2.5 text-[0.85rem] shadow-none"
           onClick={() => onTermsClick?.(productId)}
         >
-          약관 보기
-        </PrimaryButton>,
-      ];
-    }
-
-    if (category === 'saving') {
-      return [
-        <ActionButton
-          key="terms"
-          type="button"
-          fullWidth={false}
-          className="rounded-[10px] px-4 py-2.5 text-[0.85rem] shadow-none"
-          onClick={() => onTermsClick?.(productId)}
-        >
-          약관 보기
-        </ActionButton>,
-        <PrimaryButton
-          key="saving-action"
-          type="button"
-          fullWidth={false}
-          className="rounded-[10px] px-5 py-2.5 text-[0.85rem] shadow-none"
-          onClick={() =>
-            onSavingTransferClick?.({
-              productId,
-              productName: name,
-              accountNumber,
-            })
-          }
-        >
-          이체하기
+          약관보기
         </PrimaryButton>,
       ];
     }
@@ -194,7 +189,7 @@ const ProductSummaryCard = ({
         상환하기
       </PrimaryButton>,
     ];
-  }, [accountNumber, category, name, onLoanRepaymentClick, onSavingTransferClick, onTermsClick, productId, rawProductId]);
+  }, [category, name, onLoanRepaymentClick, onTermsClick, productId, rawProductId]);
 
   return (
     <BaseCard className="rounded-[30px] border-[rgba(63,44,28,0.18)] bg-white/90 px-6 py-5 shadow-none">
@@ -205,7 +200,8 @@ const ProductSummaryCard = ({
           </h2>
           {category === 'loan' && loanSummary ? (
             <p className="text-[0.95rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
-              남은 금액 {loanSummary.remainingAmount.toLocaleString('ko-KR')}원 / 전체 {loanSummary.totalAmount.toLocaleString('ko-KR')}원
+              남은 금액 {loanSummary.remainingAmount.toLocaleString('ko-KR')}원 / 전체{' '}
+              {loanSummary.totalAmount.toLocaleString('ko-KR')}원
             </p>
           ) : accountNumber ? (
             <p className="text-[0.95rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text)]">
@@ -220,11 +216,111 @@ const ProductSummaryCard = ({
   );
 };
 
+const TerminationAuthModal = ({
+  open,
+  productName,
+  authCode,
+  errorMessage,
+  isSubmitting,
+  onCodeInput,
+  onCancel,
+  onConfirm,
+}: TerminationAuthModalProps) => {
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(31,26,20,0.4)] px-5 py-6">
+      <div className="w-full max-w-[360px] rounded-[28px] bg-white px-5 py-6 shadow-[0_22px_44px_rgba(31,26,20,0.24)]">
+        <div className="space-y-2 text-center">
+          <h2 className="text-[1.25rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+            인증번호를 입력해 주세요
+          </h2>
+          <p className="text-[0.92rem] font-bold leading-6 text-[var(--yd-text-soft)]">
+            {`${productName} 해지를 위해\n인증번호 4자리를 입력해 주세요.`}
+          </p>
+        </div>
+
+        <div className="mt-6 flex items-center justify-center gap-3">
+          {Array.from({ length: codeLength }).map((_, index) => {
+            const value = authCode[index];
+            const isFilled = Boolean(value);
+
+            return (
+              <div
+                key={index}
+                className={`flex h-14 w-12 items-center justify-center rounded-[18px] border text-xl font-black transition ${
+                  isFilled
+                    ? 'border-[#c79b3d] bg-[#fff7d9] text-[var(--yd-text)]'
+                    : 'border-[var(--yd-border)] bg-[rgba(255,250,240,0.86)] text-[#c9bda6]'
+                }`}
+              >
+                {value || '•'}
+              </div>
+            );
+          })}
+        </div>
+
+        {errorMessage ? (
+          <p className="mt-4 text-center text-sm font-bold text-[#d14b4b]">{errorMessage}</p>
+        ) : null}
+
+        <div className="mt-6 rounded-[28px] border border-[var(--yd-border)] bg-[rgba(255,250,242,0.8)] p-4 shadow-[0_18px_36px_rgba(121,90,32,0.12)] backdrop-blur">
+          <div className="grid grid-cols-3 gap-3">
+            {keypadNumbers.map((key, index) => {
+              if (key === '') {
+                return <div key={`empty-${index}`} aria-hidden="true" className="h-16" />;
+              }
+
+              const isDelete = key === 'delete';
+
+              return (
+                <button
+                  key={`${key}-${index}`}
+                  type="button"
+                  onClick={() => onCodeInput(key)}
+                  className={`h-16 rounded-[24px] text-lg font-black transition ${
+                    isDelete
+                      ? 'bg-[#efe1bf] text-[#7c6644] hover:bg-[#e7d5aa]'
+                      : 'bg-[rgba(255,250,240,0.96)] text-[var(--yd-text)] shadow-[inset_0_-4px_0_rgba(193,150,54,0.08)] hover:-translate-y-0.5 hover:bg-white'
+                  }`}
+                >
+                  {isDelete ? '지움' : key}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="rounded-[20px] bg-[#d8d8d8] px-4 py-3 text-[0.95rem] font-black text-[var(--yd-text)] transition hover:bg-[#cfcfcf] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            취소하기
+          </button>
+
+          <PrimaryButton
+            type="button"
+            className="px-4 py-3 text-[0.95rem]"
+            onClick={onConfirm}
+            disabled={authCode.length !== codeLength || isSubmitting}
+          >
+            {isSubmitting ? '해지 중...' : '해지하기'}
+          </PrimaryButton>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const ChildGranaryProductHistoryPage = ({
   onBack,
   onTerminateConfirm,
   onTermsClick,
-  onSavingTransferClick,
   onLoanRepaymentClick,
 }: ChildGranaryProductHistoryPageProps) => {
   const { productId } = useParams();
@@ -236,6 +332,7 @@ const ChildGranaryProductHistoryPage = ({
   const numericProductId = rawProductId ? Number(rawProductId) : NaN;
 
   const [isTerminationModalOpen, setIsTerminationModalOpen] = useState(false);
+  const [isTerminationAuthModalOpen, setIsTerminationAuthModalOpen] = useState(false);
   const [records, setRecords] = useState<AccountHistoryRecord[]>([]);
   const [accountNumber, setAccountNumber] = useState(locationState.accountNumber ?? '');
   const [loanSummary, setLoanSummary] = useState<{
@@ -246,6 +343,8 @@ const ChildGranaryProductHistoryPage = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [isTerminateSubmitting, setIsTerminateSubmitting] = useState(false);
   const [terminateErrorMessage, setTerminateErrorMessage] = useState('');
+  const [terminateAuthCode, setTerminateAuthCode] = useState('');
+  const [isTerminated, setIsTerminated] = useState(false);
 
   const productName = locationState.productName ?? '상품';
 
@@ -322,8 +421,43 @@ const ChildGranaryProductHistoryPage = ({
     }
   }, [category, numericProductId]);
 
+  const handleTerminateAuthCodeInput = useCallback(
+    (value: string) => {
+      if (isTerminateSubmitting) {
+        return;
+      }
+
+      if (value === 'delete') {
+        setTerminateAuthCode((prev) => prev.slice(0, -1));
+        return;
+      }
+
+      if (!value || terminateAuthCode.length >= codeLength) {
+        return;
+      }
+
+      setTerminateAuthCode((prev) => `${prev}${value}`);
+
+      if (terminateErrorMessage) {
+        setTerminateErrorMessage('');
+      }
+    },
+    [isTerminateSubmitting, terminateAuthCode.length, terminateErrorMessage]
+  );
+
   const handleTerminateConfirm = useCallback(async () => {
     if (!Number.isFinite(numericProductId) || !category) {
+      return;
+    }
+
+    setIsTerminationModalOpen(false);
+    setTerminateErrorMessage('');
+    setTerminateAuthCode('');
+    setIsTerminationAuthModalOpen(true);
+  }, [category, numericProductId]);
+
+  const handleTerminateWithAuth = useCallback(async () => {
+    if (!Number.isFinite(numericProductId) || !category || terminateAuthCode.length !== codeLength) {
       return;
     }
 
@@ -331,20 +465,24 @@ const ChildGranaryProductHistoryPage = ({
     setTerminateErrorMessage('');
 
     try {
+      await checkUserPin(terminateAuthCode);
+
       if (category === 'deposit') {
         await terminateDepositAccount(numericProductId);
       } else if (category === 'saving') {
         await terminateSavingAccount(numericProductId);
       }
 
-      setIsTerminationModalOpen(false);
-      onTerminateConfirm?.();
+      setIsTerminationAuthModalOpen(false);
+      setTerminateAuthCode('');
+      setIsTerminated(true);
     } catch {
-      setTerminateErrorMessage('해지하지 못했어요. 잠시 후 다시 확인해 주세요.');
+      setTerminateAuthCode('');
+      setTerminateErrorMessage('인증번호가 맞지 않거나 해지 처리에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setIsTerminateSubmitting(false);
     }
-  }, [category, numericProductId, onTerminateConfirm]);
+  }, [category, numericProductId, onTerminateConfirm, terminateAuthCode]);
 
   useEffect(() => {
     if (category === 'deposit') {
@@ -359,6 +497,31 @@ const ChildGranaryProductHistoryPage = ({
 
   if (!productId || !category || !rawProductId || !Number.isFinite(numericProductId)) {
     return <Navigate to="/child/store" replace />;
+  }
+
+  if (isTerminated) {
+    return (
+      <div className="h-dvh overflow-hidden bg-transparent">
+        <main className="mx-auto flex h-dvh max-w-[520px] flex-col items-center justify-center px-5 pb-6 pt-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center">
+            <CompletionMark />
+
+            <div className="mt-8 space-y-3">
+              <h1 className="text-[1.75rem] font-black tracking-[-0.04em] text-[var(--yd-text)] sm:text-[2rem]">
+                해지가 완료되었습니다
+              </h1>
+              <p className="text-[1rem] font-extrabold leading-7 text-[#a7a29a]">
+                나의 곳간으로 돌아가서
+                <br />
+                바뀐 상품 현황을 확인해 보세요.
+              </p>
+            </div>
+          </div>
+
+          <PrimaryButton onClick={onTerminateConfirm}>확인</PrimaryButton>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -380,7 +543,6 @@ const ChildGranaryProductHistoryPage = ({
             accountNumber={accountNumber}
             loanSummary={loanSummary}
             onTermsClick={onTermsClick}
-            onSavingTransferClick={onSavingTransferClick}
             onLoanRepaymentClick={onLoanRepaymentClick}
           />
         }
@@ -391,6 +553,7 @@ const ChildGranaryProductHistoryPage = ({
                 type="button"
                 onClick={() => {
                   setTerminateErrorMessage('');
+                  setTerminateAuthCode('');
                   setIsTerminationModalOpen(true);
                 }}
                 className="w-full rounded-[12px] border border-[var(--yd-border)] bg-[rgba(255,252,244,0.96)] px-5 py-3.5 text-[1rem] font-black text-[var(--yd-text)]"
@@ -413,10 +576,32 @@ const ChildGranaryProductHistoryPage = ({
 
             setIsTerminationModalOpen(false);
             setTerminateErrorMessage('');
+            setTerminateAuthCode('');
           }}
           onConfirm={handleTerminateConfirm}
           isSubmitting={isTerminateSubmitting}
           errorMessage={terminateErrorMessage}
+        />
+      )}
+
+      {category === 'loan' ? null : (
+        <TerminationAuthModal
+          open={isTerminationAuthModalOpen}
+          productName={productName}
+          authCode={terminateAuthCode}
+          errorMessage={terminateErrorMessage}
+          isSubmitting={isTerminateSubmitting}
+          onCodeInput={handleTerminateAuthCodeInput}
+          onCancel={() => {
+            if (isTerminateSubmitting) {
+              return;
+            }
+
+            setIsTerminationAuthModalOpen(false);
+            setTerminateErrorMessage('');
+            setTerminateAuthCode('');
+          }}
+          onConfirm={handleTerminateWithAuth}
         />
       )}
     </>

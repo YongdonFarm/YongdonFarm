@@ -5,18 +5,22 @@ interface QuestReviewModalProps {
   quest: QuestItem | null;
   images: QuestUploadImage[];
   open: boolean;
+  isSubmitting?: boolean;
   onClose: () => void;
   onAddImages: (files: FileList | null) => void;
   onRemoveImage: (imageId: string) => void;
+  onSubmit: () => void;
 }
 
 const QuestReviewModal = ({
   quest,
   images,
   open,
+  isSubmitting = false,
   onClose,
   onAddImages,
   onRemoveImage,
+  onSubmit,
 }: QuestReviewModalProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isUploadLimitReached = images.length >= 4;
@@ -46,7 +50,7 @@ const QuestReviewModal = ({
               <button
                 type="button"
                 onClick={() => onRemoveImage(image.id)}
-                aria-label="사진 삭제"
+                aria-label="이미지 삭제"
                 className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(33,25,17,0.72)] text-sm font-black text-white"
               >
                 ×
@@ -70,22 +74,23 @@ const QuestReviewModal = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={isUploadLimitReached}
+          disabled={isUploadLimitReached || isSubmitting}
           className="mt-6 flex w-full items-center justify-center rounded-[12px] border border-[var(--yd-text)] bg-white px-4 py-3 text-[1rem] font-black text-[var(--yd-text)] disabled:border-[rgba(63,44,28,0.18)] disabled:text-[rgba(63,44,28,0.35)]"
         >
-          + 사진 등록하기
+          + 이미지 추가하기
         </button>
 
         <p className="mt-2 text-[0.78rem] font-bold text-[var(--yd-text-soft)]">
-          사진은 1장 이상 4장 이하로 등록할 수 있어요.
+          이미지는 1장 이상, 최대 4장까지 올릴 수 있어요.
         </p>
 
         <button
           type="button"
-          disabled={images.length < 1 || images.length > 4}
+          onClick={onSubmit}
+          disabled={images.length < 1 || images.length > 4 || isSubmitting}
           className="mt-3 w-full rounded-[12px] bg-[#ffe13a] px-4 py-3 text-[1rem] font-black text-[var(--yd-text)] disabled:bg-[#e5dcc0] disabled:text-[#8d846f]"
         >
-          리뷰 요청하기
+          {isSubmitting ? '업로드 중...' : '리뷰 요청하기'}
         </button>
       </div>
     </div>

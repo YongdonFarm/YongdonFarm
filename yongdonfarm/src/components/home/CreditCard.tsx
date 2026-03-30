@@ -51,7 +51,7 @@ const CreditCard = ({
       >
         <BaseCard
           className={[
-            'flex items-center gap-6',
+            'flex items-center gap-4 px-4 py-4',
             onClick ? 'transition hover:-translate-y-0.5 hover:shadow-[0_20px_32px_rgba(121,93,36,0.12)]' : '',
           ].join(' ')}
         >
@@ -59,7 +59,7 @@ const CreditCard = ({
 
           <div className="flex flex-1 flex-col self-stretch">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-[var(--yd-text-soft)]">{title}</p>
+              <p className="text-[0.82rem] font-semibold text-[var(--yd-text-soft)]">{title}</p>
 
               <button
                 type="button"
@@ -67,16 +67,16 @@ const CreditCard = ({
                   event.stopPropagation();
                   setIsInfoModalOpen(true);
                 }}
-                className="flex items-center gap-1 rounded-full px-1 py-1 text-[0.9rem] font-black tracking-[-0.03em] text-[var(--yd-text)] transition hover:bg-[#f3ead5]"
+                className="flex items-center gap-1 rounded-full px-1 py-1 text-[0.74rem] font-black tracking-[-0.03em] text-[var(--yd-text)] transition hover:bg-[#f3ead5]"
                 aria-label="농부의 평판 안내 보기"
               >
                 <span>농부의 평판</span>
-                <CreditInfoIcon className="h-[1.2rem] w-[1.2rem] shrink-0" />
+                <CreditInfoIcon className="h-4 w-4 shrink-0" />
               </button>
             </div>
 
-            <div className="mt-3">
-              <h3 className="text-[1.7rem] font-black text-[var(--yd-text)]">{currentRankLabel}</h3>
+            <div className="mt-2">
+              <h3 className="text-[1.28rem] font-black text-[var(--yd-text)]">{currentRankLabel}</h3>
             </div>
           </div>
         </BaseCard>

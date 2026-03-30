@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import backIcon from '@/assets/icons/back.svg';
 import BottomTabBar from '@/components/common/BottomTabBar';
 import TopBar from '@/components/common/TopBar';
 import CreditCard from '@/components/home/CreditCard';
@@ -167,7 +168,7 @@ const ChildCreditPage = ({
         activeKey: 'home',
         onTabClick: (key) => {
           if (key === 'home') onHomeClick?.();
-          if (key === 'allowance') onProductPageClick?.();
+          if (key === 'product') onProductPageClick?.();
           if (key === 'quest') onQuestClick?.();
           if (key === 'store') onStoreClick?.();
         },
@@ -186,7 +187,7 @@ const ChildCreditPage = ({
             aria-label="이전으로 이동"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />

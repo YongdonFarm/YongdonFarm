@@ -11,8 +11,8 @@ const CategoryChip = ({ active, label, onClick }: CategoryChipProps) => (
     className={[
       'rounded-full border px-4 py-2 text-[0.9rem] font-black transition',
       active
-        ? 'border-[#f3dc80] bg-[#ffe98c] text-[var(--yd-text)] shadow-[0_10px_20px_rgba(243,208,92,0.24)]'
-        : 'border-[rgba(63,44,28,0.22)] bg-white text-[var(--yd-text-soft)]',
+        ? 'border-[#e5c75a] bg-[linear-gradient(180deg,#ffe88f_0%,#f3d25a_100%)] text-[var(--yd-text)] shadow-[0_12px_22px_rgba(170,130,39,0.22)]'
+        : 'border-[rgba(223,191,105,0.26)] bg-[rgba(255,252,242,0.94)] text-[var(--yd-text-soft)]',
     ].join(' ')}
   >
     {label}

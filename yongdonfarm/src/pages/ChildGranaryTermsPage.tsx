@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { getChildHome } from '@/api/child';
 import { getDepositTerms, getSavingTerms, type GranaryTermsData } from '@/api/granaryTerms';
@@ -101,7 +101,7 @@ const ChildGranaryTermsPage = ({ onBack }: ChildGranaryTermsPageProps) => {
 
   return (
     <TermsDetailLayout
-      title="약관 확인"
+      title="약관보기"
       onBack={onBack}
       backgroundClassName="bg-[linear-gradient(180deg,#fffdf8_0%,#fff6e0_100%)]"
       headerContent={

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getChildAssets, type ChildAssetsData } from '@/api/child';
 import rewardIcon from '@/assets/icons/reward.svg';
@@ -122,7 +122,7 @@ const DefaultProductCard = ({
   onClick?: () => void;
 }) => (
   <button type="button" onClick={onClick} className="block w-full text-left">
-    <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none transition hover:-translate-y-0.5">
+    <BaseCard className="rounded-[24px] border-[rgba(223,191,105,0.5)] bg-[linear-gradient(180deg,rgba(255,255,255,0.99)_0%,rgba(255,243,198,0.96)_100%)] px-5 py-5 shadow-[0_16px_28px_rgba(170,130,39,0.1)] transition hover:-translate-y-0.5">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
@@ -166,19 +166,27 @@ const LoanProductCard = ({
 
   return (
     <button type="button" onClick={onClick} className="block w-full text-left">
-      <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none transition hover:-translate-y-0.5">
-        <div className="space-y-4">
-          <h3 className="text-[1.12rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
+      <BaseCard className="rounded-[24px] border-[rgba(223,191,105,0.5)] bg-[linear-gradient(180deg,rgba(255,255,255,0.99)_0%,rgba(255,243,198,0.96)_100%)] px-5 py-4 shadow-[0_16px_28px_rgba(170,130,39,0.1)] transition hover:-translate-y-0.5">
+        <div className="space-y-3">
+          <h3 className="text-[1rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
             {product.name}
           </h3>
 
           {isActiveLoan ? (
-            <div className="space-y-4">
-              <div className="flex justify-end">
+            <div className="space-y-3">
+              <div className="flex items-end justify-between gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-[0.88rem] font-black text-[rgba(63,44,28,0.38)]">
+                    남은 대출금액 - {product.remainingAmountLabel ?? '-'}
+                  </p>
+                  <p className="text-[0.88rem] font-black text-[rgba(63,44,28,0.38)]">
+                    대출일자 - {product.loanStartedAt ?? '-'}
+                  </p>
+                </div>
                 <PrimaryButton
                   type="button"
                   fullWidth={false}
-                  className="w-[48%] rounded-full border-2 border-[#1F1A14] bg-white px-6 py-3 text-[0.95rem] text-[#1F1A14] shadow-none hover:bg-[#fff8e5]"
+                  className="min-w-[132px] rounded-[18px] px-5 py-2.5 text-[0.88rem] text-[#1F1A14]"
                   onClick={(event) => {
                     event.stopPropagation();
                     onRepaymentClick?.();
@@ -188,7 +196,7 @@ const LoanProductCard = ({
                 </PrimaryButton>
               </div>
 
-              <div className="flex items-end justify-between gap-4">
+              <div className="hidden">
                 <p className="text-[0.9rem] font-black text-[var(--yd-text)]">
                   대출일 {product.loanStartedAt ?? '-'}
                 </p>
@@ -337,7 +345,7 @@ const ChildGranaryPage = ({
     activeKey: 'store',
     onTabClick: (key) => {
       if (key === 'home') onHomeClick?.();
-      if (key === 'allowance') onProductPageClick?.();
+      if (key === 'product') onProductPageClick?.();
       if (key === 'quest') onQuestClick?.();
     },
   });
@@ -351,12 +359,12 @@ const ChildGranaryPage = ({
   };
 
   return (
-    <div className="min-h-screen bg-transparent pb-32">
-      <div className="sticky top-0 z-30 border-b border-[rgba(63,44,28,0.08)] bg-[linear-gradient(180deg,rgba(255,247,216,0.98)_0%,rgba(248,239,201,0.94)_100%)] shadow-[0_10px_24px_rgba(121,93,36,0.08)] backdrop-blur">
+    <div className="min-h-screen bg-[#fffdfa] pb-32">
+      <div className="sticky top-0 z-30 border-b border-[rgba(223,191,105,0.3)] bg-[linear-gradient(180deg,#fff5c4_0%,#fff8df_100%)] shadow-[0_12px_26px_rgba(170,130,39,0.1)] backdrop-blur">
         <div className="mx-auto max-w-[500px] px-4 pb-3 pt-5">
           <header>
             <h1 className="text-[1.45rem] font-black tracking-[-0.03em] text-[var(--yd-text)]">
-              곡식 창고
+              내 곳간
             </h1>
           </header>
 
@@ -389,7 +397,7 @@ const ChildGranaryPage = ({
 
               <div className="space-y-3">
                 {productsByCategory[category].length === 0 && !isLoading ? (
-                  <BaseCard className="rounded-[24px] border-[rgba(63,44,28,0.18)] bg-white/90 px-5 py-5 shadow-none">
+                  <BaseCard className="rounded-[24px] border-[rgba(223,191,105,0.5)] bg-[linear-gradient(180deg,rgba(255,255,255,0.99)_0%,rgba(255,243,198,0.96)_100%)] px-5 py-5 shadow-[0_16px_28px_rgba(170,130,39,0.1)]">
                     <p className="text-[0.95rem] font-bold text-[var(--yd-text-soft)]">
                       {errorMessage || `${granaryCategoryLabels[category]} 상품이 아직 없어요.`}
                     </p>

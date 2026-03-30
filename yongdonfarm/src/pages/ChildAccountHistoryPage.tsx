@@ -13,6 +13,7 @@ import {
 
 interface ChildAccountHistoryPageProps {
   childName: string;
+  balance?: number | null;
   onBack?: () => void;
   onTransferClick?: () => void;
 }
@@ -24,6 +25,8 @@ const formatDateToApi = (date: Date) => {
 
   return `${year}-${month}-${day}`;
 };
+
+const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 const mapTransactionType = (value: AccountHistoryFilters['transactionType']): AccountHistoryTransactionType => {
   if (value === 'deposit') {
@@ -41,31 +44,33 @@ const mapSortOrder = (value: AccountHistoryFilters['sortOrder']): AccountHistory
   value === 'oldest' ? 'OLDEST' : 'LATEST';
 
 const ChildAccountSummaryCard = ({
+  balance,
   accountNumber,
   onTransferClick,
 }: {
+  balance?: number | null;
   accountNumber: string;
   onTransferClick?: () => void;
 }) => {
   return (
-    <BaseCard className="space-y-8 rounded-[34px] px-6 py-6">
-      <div className="space-y-3">
-        <p className="text-base font-extrabold text-[var(--yd-text)]">입출금 통장</p>
-        <h2 className="text-[1.65rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
-          내 통장 거래내역
-        </h2>
-        <p className="text-[1.45rem] font-extrabold tracking-[-0.03em] text-[var(--yd-text-soft)]">
+    <BaseCard className="space-y-5 rounded-[30px] px-5 py-5">
+      <div className="space-y-2">
+        <p className="text-base font-extrabold text-[var(--yd-text)]">내 통장 거래내역</p>
+        <p className="text-[1rem] font-extrabold tracking-[-0.02em] text-[var(--yd-text-soft)]">
           {accountNumber || '-'}
         </p>
+        <h2 className="text-right text-[1.55rem] font-black tracking-[-0.04em] text-[var(--yd-text)]">
+          {balance === null || balance === undefined ? '-' : formatCurrency(balance)}
+        </h2>
       </div>
 
       <div className="flex justify-end">
         <PrimaryButton
           fullWidth={false}
-          className="min-w-[180px] px-8 py-4 text-base"
+          className="min-w-[168px] px-7 py-3.5 text-[0.95rem]"
           onClick={onTransferClick}
         >
-          송금하기
+          이체하기
         </PrimaryButton>
       </div>
     </BaseCard>
@@ -74,6 +79,7 @@ const ChildAccountSummaryCard = ({
 
 const ChildAccountHistoryPage = ({
   childName,
+  balance,
   onBack,
   onTransferClick,
 }: ChildAccountHistoryPageProps) => {
@@ -113,8 +119,14 @@ const ChildAccountHistoryPage = ({
   }, []);
 
   const headerContent = useMemo(
-    () => <ChildAccountSummaryCard accountNumber={accountNumber} onTransferClick={onTransferClick} />,
-    [accountNumber, onTransferClick]
+    () => (
+      <ChildAccountSummaryCard
+        balance={balance}
+        accountNumber={accountNumber}
+        onTransferClick={onTransferClick}
+      />
+    ),
+    [accountNumber, balance, onTransferClick]
   );
 
   return (

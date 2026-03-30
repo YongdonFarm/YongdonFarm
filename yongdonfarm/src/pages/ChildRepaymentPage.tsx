@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import backIcon from '@/assets/icons/back.svg';
 import { useLocation } from 'react-router-dom';
 import BaseCard from '@/components/common/BaseCard';
 import PageHeader from '@/components/common/PageHeader';
@@ -135,7 +136,7 @@ const ChildRepaymentPage = ({ onBack, onRepaymentSubmit }: ChildRepaymentPagePro
             aria-label="뒤로 가기"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <span className="text-3xl leading-none text-[var(--yd-text)]">{'<'}</span>
+            <img src={backIcon} alt="" className="h-6 w-6 object-contain" />
           </button>
         }
       />

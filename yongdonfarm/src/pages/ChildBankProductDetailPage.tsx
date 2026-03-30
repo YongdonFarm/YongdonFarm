@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate, useLocation, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import backIcon from '@/assets/icons/back.svg';
 import ChildBankProductSignupPage from '@/pages/ChildBankProductSignupPage';
 import TopBar from '@/components/common/TopBar';
@@ -29,9 +29,20 @@ interface DetailSection {
 
 const formatCurrency = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 const formatRate = (value: number) => `연 ${value}%`;
-const formatPeriod = (value: number) => `${value}개월`;
+const formatPeriod = (value: number) => `${value}일`;
 const formatAmountRange = (minAmount: number, maxAmount: number) =>
   `${formatCurrency(minAmount)} ~ ${formatCurrency(maxAmount)}`;
+
+const formatProductNameLines = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length <= 1) {
+    return [name];
+  }
+
+  const midpoint = Math.ceil(words.length / 2);
+  return [words.slice(0, midpoint).join(' '), words.slice(midpoint).join(' ')].filter(Boolean);
+};
 
 const createDetailSections = (product: BankProductDetailData): DetailSection[] => [
   {
@@ -83,6 +94,7 @@ const getHeroImage = (product: BankProductDetailData, category: 'deposit' | 'sav
 const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDetailPageProps) => {
   const { productId: routeProductId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const routeMeta = useMemo(
     () => (routeProductId ? parseBankProductRouteId(routeProductId) : null),
     [routeProductId]
@@ -203,6 +215,7 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
 
   const detailSections = createDetailSections(product);
   const heroImage = getHeroImage(product, routeMeta.category);
+  const productNameLines = formatProductNameLines(product.name);
 
   return (
     <div className="min-h-screen bg-[#fffdfa] pb-10">
@@ -230,13 +243,17 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
               </p>
 
               <div className="mt-5">
-                <h2 className="text-[2rem] font-black tracking-[-0.05em] text-[var(--yd-text)]">
-                  {product.name}
+                <h2 className="text-[2rem] font-black leading-[1.15] tracking-[-0.05em] text-[var(--yd-text)]">
+                  {productNameLines.map((line, index) => (
+                    <span key={`${line}-${index}`} className="block">
+                      {line}
+                    </span>
+                  ))}
                 </h2>
               </div>
             </div>
 
-            <div className="flex h-52 w-52 shrink-0 items-center justify-center">
+            <div className="flex h-40 w-40 shrink-0 items-center justify-center sm:h-44 sm:w-44">
               <img src={heroImage} alt="" className="h-full w-full object-contain drop-shadow-[0_22px_26px_rgba(146,112,28,0.2)]" />
             </div>
           </div>
@@ -324,7 +341,15 @@ const ChildBankProductDetailPage = ({ onBack, onTermsClick }: ChildBankProductDe
         open={isSignupModalOpen}
         productId={routeProductId}
         productName={product.name}
+        defaultAmount={product.minAmount}
+        minAmount={product.minAmount}
+        maxAmount={product.maxAmount}
         onClose={() => setIsSignupModalOpen(false)}
+        onConfirm={() =>
+          navigate('/child/store', {
+            state: { initialCategory: routeMeta.category },
+          })
+        }
       />
     </div>
   );
